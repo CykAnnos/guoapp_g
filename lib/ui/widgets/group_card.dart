@@ -42,51 +42,38 @@ class GroupCard extends StatelessWidget {
   }
 }
 
-(Color, Color) _badgeGradient(IconData icon, ColorScheme colors) {
-  if (icon == Icons.history_rounded) {
-    return (const Color(0xFF06B6D4), const Color(0xFF0284C7));
+Color _badgeAccent(IconData icon, ColorScheme colors) {
+  if (icon == Icons.settings_outlined ||
+      icon == Icons.settings_rounded ||
+      icon == Icons.palette_outlined ||
+      icon == Icons.palette_rounded) {
+    return const Color(0xFFEF4444);
   }
-  if (icon == Icons.settings_outlined || icon == Icons.settings_rounded) {
-    return (const Color(0xFFFF6B57), const Color(0xFFFF3B5C));
-  }
-  if (icon == Icons.palette_outlined || icon == Icons.palette_rounded) {
-    return (const Color(0xFFFF7A45), const Color(0xFFFF4D6D));
-  }
-  if (icon == Icons.play_arrow_rounded || icon == Icons.download_rounded) {
-    return (const Color(0xFF3B82F6), const Color(0xFF2563EB));
-  }
-  if (icon == Icons.extension_outlined ||
-      icon == Icons.keyboard_outlined ||
-      icon == Icons.keyboard_rounded) {
-    return (const Color(0xFF8B5CF6), const Color(0xFF6366F1));
+  if (icon == Icons.play_arrow_rounded ||
+      icon == Icons.download_rounded ||
+      icon == Icons.history_rounded ||
+      icon == Icons.language_rounded ||
+      icon == Icons.info_outline_rounded ||
+      icon == Icons.info_rounded) {
+    return const Color(0xFF2667FF);
   }
   if (icon == Icons.subtitles_outlined ||
       icon == Icons.subtitles_rounded ||
       icon == Icons.shield_outlined ||
       icon == Icons.shield_rounded) {
-    return (const Color(0xFF10B981), const Color(0xFF059669));
-  }
-  if (icon == Icons.language_rounded ||
-      icon == Icons.info_outline_rounded ||
-      icon == Icons.info_rounded) {
-    return (const Color(0xFF0EA5E9), const Color(0xFF2563EB));
+    return const Color(0xFF10B981);
   }
   if (icon == Icons.storage_rounded) {
-    return (const Color(0xFFF59E0B), const Color(0xFFEA580C));
+    return const Color(0xFFF59E0B);
   }
-  if (icon == Icons.manage_accounts_outlined ||
+  if (icon == Icons.extension_outlined ||
+      icon == Icons.keyboard_outlined ||
+      icon == Icons.keyboard_rounded ||
+      icon == Icons.manage_accounts_outlined ||
       icon == Icons.manage_accounts_rounded) {
-    return (const Color(0xFFEC4899), const Color(0xFFE11D48));
+    return const Color(0xFF4F46E5);
   }
-  final palette = [
-    (const Color(0xFF3B82F6), const Color(0xFF2563EB)),
-    (const Color(0xFFFF5E62), const Color(0xFFFF3B5C)),
-    (const Color(0xFF10B981), const Color(0xFF059669)),
-    (const Color(0xFF8B5CF6), const Color(0xFF6366F1)),
-    (const Color(0xFF0EA5E9), const Color(0xFF0284C7)),
-    (const Color(0xFFF59E0B), const Color(0xFFEA580C)),
-  ];
-  return palette[icon.codePoint.abs() % palette.length];
+  return colors.primary;
 }
 
 Widget _tileIconBadge(
@@ -96,26 +83,17 @@ Widget _tileIconBadge(
   required double iconSize,
   required double radius,
 }) {
-  final (start, end) = _badgeGradient(icon, colors);
+  final dark = colors.brightness == Brightness.dark;
+  final accent = _badgeAccent(icon, colors);
+  final fg = dark ? Color.lerp(accent, Colors.white, 0.25)! : accent;
   return Container(
     width: size,
     height: size,
     decoration: ShapeDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [start, end],
-      ),
+      color: accent.withValues(alpha: dark ? 0.18 : 0.11),
       shape: smoothShape(radius),
-      shadows: [
-        BoxShadow(
-          color: end.withValues(alpha: 0.24),
-          blurRadius: 8,
-          offset: const Offset(0, 3),
-        ),
-      ],
     ),
-    child: Icon(icon, size: iconSize, color: Colors.white),
+    child: Icon(icon, size: iconSize, color: fg),
   );
 }
 

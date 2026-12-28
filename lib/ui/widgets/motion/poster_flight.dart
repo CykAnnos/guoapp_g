@@ -371,37 +371,18 @@ class DetailPageRoute<T> extends PageRoute<T> {
           }
 
           final flying = _flightEnabled && !settled && source != null;
-          final active = !settled;
           final fallbackDy = flying || settled
               ? 0.0
               : (closing ? 14.0 : 20.0) * (1 - flightT);
-          final pageScale = active
-              ? lerpDouble(flying ? 0.975 : 0.96, 1.0, flightT)!
-              : 1.0;
-          final pageRadius = active
-              ? (flying ? 20.0 : 24.0) * (1 - flightT)
-              : 0.0;
           final wrappedPage = ExcludeFocus(
             excluding: closing,
             child: IgnorePointer(
               ignoring: closing,
               child: Opacity(
-                opacity: pageOpacity.clamp(0.0, 1.0),
+                opacity: flying ? 1.0 : pageOpacity.clamp(0.0, 1.0),
                 child: Transform.translate(
                   offset: Offset(0, fallbackDy),
-                  child: Transform.scale(
-                    scale: pageScale,
-                    alignment: Alignment.center,
-                    child: ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(
-                        pageRadius.clamp(0.0, 24.0),
-                      ),
-                      clipBehavior: pageRadius > 0.5
-                          ? Clip.antiAlias
-                          : Clip.none,
-                      child: page,
-                    ),
-                  ),
+                  child: page,
                 ),
               ),
             ),
@@ -601,6 +582,8 @@ class _RenderPosterFlight extends RenderBox
   Rect? _lastDestRect;
   final _clipLayer = LayerHandle<ClipRSuperellipseLayer>();
   final _transformLayer = LayerHandle<TransformLayer>();
+  final _pageClipLayer = LayerHandle<ClipRSuperellipseLayer>();
+  final _pageOpacityLayer = LayerHandle<OpacityLayer>();
 
   set active(bool value) {
     if (_active == value) return;
@@ -676,6 +659,8 @@ class _RenderPosterFlight extends RenderBox
   void dispose() {
     _clipLayer.layer = null;
     _transformLayer.layer = null;
+    _pageClipLayer.layer = null;
+    _pageOpacityLayer.layer = null;
     super.dispose();
   }
 
@@ -740,14 +725,16 @@ class _RenderPosterFlight extends RenderBox
   @override
   void paint(PaintingContext context, Offset offset) {
     final page = firstChild;
-    if (page != null) {
-      final data = page.parentData! as _PosterFlightParentData;
-      context.paintChild(page, data.offset + offset);
-    }
     final poster = lastChild;
     if (!_active || poster == null || identical(poster, page)) {
       _clipLayer.layer = null;
       _transformLayer.layer = null;
+      _pageClipLayer.layer = null;
+      _pageOpacityLayer.layer = null;
+      if (page != null) {
+        final data = page.parentData! as _PosterFlightParentData;
+        context.paintChild(page, data.offset + offset);
+      }
       return;
     }
     final dest = _measureDescendant(_targetKey) ?? _lastDestRect;
@@ -758,8 +745,51 @@ class _RenderPosterFlight extends RenderBox
     if (source == null || dest == null || poster.size.isEmpty) {
       _clipLayer.layer = null;
       _transformLayer.layer = null;
+      _pageClipLayer.layer = null;
+      _pageOpacityLayer.layer = null;
+      if (page != null) {
+        final data = page.parentData! as _PosterFlightParentData;
+        context.paintChild(page, data.offset + offset);
+      }
       _onUnavailable();
       return;
+    }
+    final t = _flightT.clamp(0.0, 1.0);
+    final fullRect = Offset.zero & size;
+    final revealRect = Rect.lerp(source, fullRect, t)!;
+    final revealRadius = lerpDouble(_radius, 0.0, t)!.clamp(0.0, 28.0);
+    final scrimAlpha = (0.18 * t).clamp(0.0, 0.18);
+    if (scrimAlpha > 0.002) {
+      context.canvas.drawRect(
+        fullRect.shift(offset),
+        Paint()..color = Colors.black.withValues(alpha: scrimAlpha),
+      );
+    }
+    if (page != null) {
+      final data = page.parentData! as _PosterFlightParentData;
+      final pageAlpha = ((t / 0.45).clamp(0.0, 1.0) * 255).round();
+      final clipBounds = Offset.zero & revealRect.size;
+      final clipShape = RSuperellipse.fromRectAndRadius(
+        clipBounds,
+        Radius.circular(revealRadius),
+      );
+      _pageClipLayer.layer = context.pushClipRSuperellipse(
+        needsCompositing,
+        revealRect.topLeft + offset,
+        clipBounds,
+        clipShape,
+        (clipContext, clipOffset) {
+          _pageOpacityLayer.layer = clipContext.pushOpacity(
+            clipOffset - revealRect.topLeft,
+            pageAlpha,
+            (opContext, opOffset) {
+              opContext.paintChild(page, data.offset + opOffset);
+            },
+            oldLayer: _pageOpacityLayer.layer,
+          );
+        },
+        oldLayer: _pageClipLayer.layer,
+      );
     }
     final rect = Rect.lerp(source, dest, _flightT)!;
     if (rect.isEmpty) {

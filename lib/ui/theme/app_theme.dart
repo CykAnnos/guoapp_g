@@ -196,27 +196,15 @@ abstract final class AppTheme {
     final dark = brightness == Brightness.dark;
     final white = seed == Colors.white;
     final seeded = _seeded(seed, brightness);
-    final ink = dark ? const Color(0xFFEDF0F7) : const Color(0xFF151E2E);
-    final muted = dark ? const Color(0xFFA3ABC0) : const Color(0xFF546277);
-    final border = dark ? const Color(0xFF343A4A) : const Color(0xFFE0E6F0);
-    final baseCard = dark ? const Color(0xFF1F232E) : Colors.white;
-    final basePage = dark
-        ? const Color(0xFF0E1118)
+    final ink = dark ? const Color(0xFFF1F3F9) : const Color(0xFF141824);
+    final muted = dark ? const Color(0xFF9EA6B8) : const Color(0xFF5C6578);
+    final border = dark ? const Color(0xFF2C313E) : const Color(0xFFE8ECF2);
+    final card = dark ? const Color(0xFF1E212B) : Colors.white;
+    final page = dark
+        ? const Color(0xFF12141A)
         : white
         ? Colors.white
-        : const Color(0xFFF2F5FA);
-    final card = white
-        ? baseCard
-        : Color.alphaBlend(
-            seeded.primary.withValues(alpha: dark ? 0.045 : 0.015),
-            baseCard,
-          );
-    final page = white
-        ? basePage
-        : Color.alphaBlend(
-            seeded.primary.withValues(alpha: dark ? 0.035 : 0.035),
-            basePage,
-          );
+        : const Color(0xFFF7F8FA);
     var scheme = seeded.copyWith(
       surface: page,
       surfaceContainerLowest: card,
