@@ -15,7 +15,7 @@ class PlaybackTransitionScope extends InheritedWidget {
     required super.child,
   });
 
-  static const curve = Cubic(0.22, 1.0, 0.36, 1.0);
+  static Curve get curve => Motion.springFluid;
 
   final Animation<double> animation;
   final PlaybackTransitionStyle style;
@@ -49,8 +49,8 @@ PlaybackPageRoute<T> buildPlaybackRoute<T>(
   return PlaybackPageRoute<T>(
     builder: builder,
     style: style,
-    openDuration: Motion.of(context, Duration(milliseconds: dock ? 300 : 340)),
-    closeDuration: Motion.of(context, Duration(milliseconds: dock ? 230 : 250)),
+    openDuration: Motion.of(context, Duration(milliseconds: dock ? 380 : 420)),
+    closeDuration: Motion.of(context, Duration(milliseconds: dock ? 280 : 320)),
   );
 }
 
@@ -195,7 +195,7 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
         final dy = active
             ? (dock ? (closing ? 28.0 : 34.0) : 14.0) * (1.0 - t)
             : 0.0;
-        final radius = active ? (dock ? 16.0 : 14.0) * (1.0 - t) : 0.0;
+        final radius = active ? (dock ? 24.0 : 20.0) * (1.0 - t) : 0.0;
         final scrimColor = active && scrimT > 0.002
             ? Colors.black.withValues(alpha: maxScrim * scrimT)
             : Colors.transparent;

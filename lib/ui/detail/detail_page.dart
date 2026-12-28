@@ -134,11 +134,11 @@ Future<void> openDramaDetail(
   final hasOrigin = origin != null && initialRect != null;
   final openDuration = Motion.of(
     context,
-    Duration(milliseconds: hasOrigin ? 340 : 260),
+    Duration(milliseconds: hasOrigin ? 420 : 340),
   );
   final closeDuration = Motion.of(
     context,
-    Duration(milliseconds: hasOrigin ? 260 : 200),
+    Duration(milliseconds: hasOrigin ? 320 : 260),
   );
   final rootNavigator = switch (form) {
     FormFactor.phone || FormFactor.television => true,

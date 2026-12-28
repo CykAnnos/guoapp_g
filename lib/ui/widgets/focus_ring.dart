@@ -99,6 +99,16 @@ class FocusOutlineScrollBehavior extends MaterialScrollBehavior {
       : super.dragDevices;
 
   @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    final television =
+        context.getInheritedWidgetOfExactType<AppScope>()?.television ?? false;
+    if (television) return super.getScrollPhysics(context);
+    return const BouncingScrollPhysics(
+      decelerationRate: ScrollDecelerationRate.normal,
+    );
+  }
+
+  @override
   Widget buildOverscrollIndicator(
     BuildContext context,
     Widget child,

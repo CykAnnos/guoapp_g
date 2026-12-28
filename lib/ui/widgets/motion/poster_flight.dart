@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import '../../../models.dart';
 import '../../app_scope.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/motion.dart';
 import '../cover_image.dart';
 
 class PosterFlightOrigin {
@@ -175,7 +176,7 @@ class DetailPageRoute<T> extends PageRoute<T> {
     this.initialSourceGlobalRect,
   });
 
-  static const _flightCurve = Cubic(0.22, 1.0, 0.36, 1.0);
+  static Curve get _flightCurve => Motion.springFluid;
 
   final Drama drama;
   final WidgetBuilder builder;
@@ -370,9 +371,16 @@ class DetailPageRoute<T> extends PageRoute<T> {
           }
 
           final flying = _flightEnabled && !settled && source != null;
+          final active = !settled;
           final fallbackDy = flying || settled
               ? 0.0
-              : (closing ? 10.0 : 14.0) * (1 - flightT);
+              : (closing ? 14.0 : 20.0) * (1 - flightT);
+          final pageScale = active
+              ? lerpDouble(flying ? 0.975 : 0.96, 1.0, flightT)!
+              : 1.0;
+          final pageRadius = active
+              ? (flying ? 20.0 : 24.0) * (1 - flightT)
+              : 0.0;
           final wrappedPage = ExcludeFocus(
             excluding: closing,
             child: IgnorePointer(
@@ -381,7 +389,19 @@ class DetailPageRoute<T> extends PageRoute<T> {
                 opacity: pageOpacity.clamp(0.0, 1.0),
                 child: Transform.translate(
                   offset: Offset(0, fallbackDy),
-                  child: page,
+                  child: Transform.scale(
+                    scale: pageScale,
+                    alignment: Alignment.center,
+                    child: ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(
+                        pageRadius.clamp(0.0, 24.0),
+                      ),
+                      clipBehavior: pageRadius > 0.5
+                          ? Clip.antiAlias
+                          : Clip.none,
+                      child: page,
+                    ),
+                  ),
                 ),
               ),
             ),

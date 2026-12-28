@@ -86,9 +86,9 @@ Future<T?> showChoicePanel<T>({
         barrierOnTapHint: labels.scrimOnTapHint(labels.bottomSheetLabel),
         modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
         sheetAnimationStyle: AnimationStyle(
-          duration: Motion.of(context, Motion.medium),
-          reverseDuration: Motion.of(context, Motion.short),
-          curve: Motion.enter,
+          duration: Motion.of(context, Motion.long),
+          reverseDuration: Motion.of(context, Motion.medium),
+          curve: Motion.springFluid,
           reverseCurve: Motion.exit,
         ),
         isScrollControlled: true,

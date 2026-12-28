@@ -50,6 +50,12 @@ Future<void> showPlayerSheet(
     isScrollControlled: true,
     barrierColor: barrierColor,
     backgroundColor: theme.colorScheme.surfaceContainerLow,
+    sheetAnimationStyle: AnimationStyle(
+      duration: Motion.of(context, Motion.long),
+      reverseDuration: Motion.of(context, Motion.medium),
+      curve: Motion.springFluid,
+      reverseCurve: Motion.exit,
+    ),
     constraints: fitContent
         ? BoxConstraints(maxHeight: height)
         : BoxConstraints.tightFor(height: height),

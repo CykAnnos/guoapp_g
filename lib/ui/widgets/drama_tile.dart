@@ -161,20 +161,15 @@ class _PosterButtonState extends State<_PosterButton> {
       ),
     );
     final scale = _pressed
-        ? 0.982
+        ? 0.958
         : _hovered && AppScope.formFactorOf(context) != FormFactor.pad
-        ? 1.018
+        ? 1.022
         : 1.0;
-    Widget content = AnimatedScale(
-      scale: scale,
-      duration: feedbackDuration,
-      curve: Curves.easeOutCubic,
-      child: button,
-    );
+    Widget content = SpringScale(scale: scale, child: button);
     if (television) {
-      content = AnimatedScale(
-        scale: visible ? 1.06 : 1,
-        duration: const Duration(milliseconds: 120),
+      content = SpringScale(
+        scale: visible ? 1.06 : 1.0,
+        spring: Motion.fluidSpring,
         child: content,
       );
     }

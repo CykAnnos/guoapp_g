@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../app_scope.dart';
@@ -92,7 +93,7 @@ class ToggleIconSwitcher extends StatelessWidget {
   const ToggleIconSwitcher({
     super.key,
     required this.child,
-    this.duration = Motion.short,
+    this.duration = Motion.medium,
   });
 
   final Widget child;
@@ -101,15 +102,81 @@ class ToggleIconSwitcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
     duration: Motion.of(context, duration),
-    switchInCurve: Motion.enter,
+    switchInCurve: Motion.springBouncy,
     switchOutCurve: Motion.exit,
     layoutBuilder: (current, previous) =>
         _switcherLayout(current, previous, Alignment.center),
     transitionBuilder: (child, animation) => ScaleTransition(
-      scale: Tween(begin: 0.7, end: 1.0).animate(animation),
-      child: FadeTransition(opacity: animation, child: child),
+      scale: Tween(begin: 0.72, end: 1.0).animate(animation),
+      child: FadeTransition(
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
+        ),
+        child: child,
+      ),
     ),
     child: child,
+  );
+}
+
+class SpringScale extends StatefulWidget {
+  const SpringScale({
+    super.key,
+    required this.scale,
+    this.alignment = Alignment.center,
+    this.spring,
+    required this.child,
+  });
+
+  final double scale;
+  final Alignment alignment;
+  final SpringDescription? spring;
+  final Widget child;
+
+  @override
+  State<SpringScale> createState() => _SpringScaleState();
+}
+
+class _SpringScaleState extends State<SpringScale>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController.unbounded(
+    vsync: this,
+    value: widget.scale,
+  );
+
+  @override
+  void didUpdateWidget(covariant SpringScale oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.scale == oldWidget.scale) return;
+    if (Motion.reduced(context)) {
+      _controller.value = widget.scale;
+      return;
+    }
+    final velocity = _controller.velocity;
+    final spring = widget.spring ?? Motion.snappySpring;
+    unawaited(
+      _controller.animateWith(
+        SpringSimulation(spring, _controller.value, widget.scale, velocity),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) => Transform.scale(
+      scale: _controller.value,
+      alignment: widget.alignment,
+      child: child,
+    ),
   );
 }
 
@@ -374,10 +441,17 @@ class StaggeredItem extends StatelessWidget {
         final local = end <= start
             ? 1.0
             : ((animation.value - start) / (end - start)).clamp(0.0, 1.0);
-        final offset = local >= 1.0
-            ? 0.0
-            : spec.offsetY * (1 - Curves.easeOutCubic.transform(local));
-        return Transform.translate(offset: Offset(0, offset), child: content);
+        final t = local >= 1.0 ? 1.0 : Motion.springFluid.transform(local);
+        final offset = spec.offsetY * (1 - t);
+        final scale = 0.97 + 0.03 * t;
+        return Transform.translate(
+          offset: Offset(0, offset),
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topCenter,
+            child: content,
+          ),
+        );
       },
     );
   }
