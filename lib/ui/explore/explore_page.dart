@@ -21,6 +21,7 @@ import '../widgets/choice_panel.dart';
 import '../widgets/desktop_page_header.dart';
 import '../widgets/drama_grid.dart';
 import '../widgets/follow_button.dart';
+import '../widgets/frosted_header.dart';
 import '../widgets/motion/motion_widgets.dart';
 import '../widgets/page_header.dart';
 import '../widgets/pull_refresh.dart';
@@ -320,38 +321,39 @@ class ExplorePageState extends State<ExplorePage> {
         ),
       );
       if (form == FormFactor.phone) {
+        final topInset = MediaQuery.paddingOf(context).top;
+        final headerPrefs = widget.store.headerPreferences;
+        final headerContent = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [sourceBar, tabs],
+        );
         return Scaffold(
-          body: SafeArea(
-            bottom: false,
-            child: ClipRect(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: CategoryTabs.phoneHeight,
-                    ),
-                    child: _pagerView(explore, inset, tabs),
+          body: ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: topInset + CategoryTabs.phoneHeight,
                   ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: SlideOnScroll(
-                      distance: -PageHeader.phoneHeight,
-                      child: RepaintBoundary(
-                        child: ColoredBox(
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [sourceBar, tabs],
-                          ),
-                        ),
+                  child: _pagerView(explore, inset, tabs),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: SlideOnScroll(
+                    distance: -PageHeader.phoneHeight,
+                    child: RepaintBoundary(
+                      child: FrostedPageHeader(
+                        topInset: topInset,
+                        opacity: headerPrefs.opacity,
+                        child: headerContent,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );

@@ -207,12 +207,12 @@ class AppShellState extends State<AppShell>
   @override
   void initState() {
     super.initState();
-    _barSnap = AnimationController(vsync: this, duration: Motion.short)
+    _barSnap = AnimationController(vsync: this, duration: Motion.medium)
       ..addListener(() {
         _bars.value = lerpDouble(
           _barSnapFrom,
           _barSnapTo,
-          Curves.easeOutCubic.transform(_barSnap.value),
+          Motion.springFluid.transform(_barSnap.value),
         )!;
       });
     WidgetsBinding.instance.addObserver(this);
@@ -376,6 +376,10 @@ class AppShellState extends State<AppShell>
   }
 
   bool _scrolled(ScrollNotification notification) {
+    if (!widget.store.dockPreferences.autoHide) {
+      if (_bars.value != 0) _bars.value = 0;
+      return false;
+    }
     final metrics = notification.metrics;
     if (metrics.axis != Axis.vertical) {
       if (notification is ScrollStartNotification && metrics is PageMetrics) {

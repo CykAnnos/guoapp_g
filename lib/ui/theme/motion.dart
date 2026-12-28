@@ -1,9 +1,34 @@
+import 'dart:async';
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
 import '../app_scope.dart';
+
+abstract final class MotionOrigin {
+  static Rect? _pending;
+
+  static void primeFrom(BuildContext context) {
+    final ro = context.findRenderObject();
+    if (ro is! RenderBox || !ro.attached || !ro.hasSize) return;
+    final rect = MatrixUtils.transformRect(
+      ro.getTransformTo(null),
+      Offset.zero & ro.size,
+    );
+    if (rect.isEmpty) return;
+    _pending = rect;
+    scheduleMicrotask(() {
+      if (identical(_pending, rect)) _pending = null;
+    });
+  }
+
+  static Rect? take() {
+    final rect = _pending;
+    _pending = null;
+    return rect;
+  }
+}
 
 class SpringCurve extends Curve {
   SpringCurve({required this.spring, this.durationSeconds = 0.45})
@@ -26,8 +51,8 @@ class SpringCurve extends Curve {
 }
 
 abstract final class Motion {
-  static const short = Duration(milliseconds: 180);
-  static const medium = Duration(milliseconds: 280);
+  static const short = Duration(milliseconds: 150);
+  static const medium = Duration(milliseconds: 250);
   static const long = Duration(milliseconds: 360);
   static const pageOpen = Duration(milliseconds: 420);
   static const pageClose = Duration(milliseconds: 340);
@@ -79,8 +104,10 @@ abstract final class Motion {
 }
 
 class SecondaryPageRoute<T> extends MaterialPageRoute<T> {
-  SecondaryPageRoute({required super.builder, super.settings});
+  SecondaryPageRoute({required super.builder, super.settings, Rect? originRect})
+    : originRect = originRect ?? MotionOrigin.take();
 
+  final Rect? originRect;
   bool skipExit = false;
 
   Duration _duration(Duration duration) {
@@ -95,6 +122,133 @@ class SecondaryPageRoute<T> extends MaterialPageRoute<T> {
   @override
   Duration get reverseTransitionDuration =>
       skipExit ? Duration.zero : _duration(Motion.pageClose);
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final origin = originRect;
+    if (origin == null || Motion.reduced(context)) {
+      return super.buildTransitions(
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
+    final size = MediaQuery.sizeOf(context);
+    if (size.isEmpty) return child;
+    final full = Offset.zero & size;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final maxScrim = dark ? 0.32 : 0.16;
+
+    return AnimatedBuilder(
+      animation: Listenable.merge([animation, secondaryAnimation]),
+      child: child,
+      builder: (context, content) {
+        final rawIn = animation.value.clamp(0.0, 1.0);
+        final rawOut = secondaryAnimation.value.clamp(0.0, 1.0);
+        final inActive = rawIn > 0.0 && rawIn < 1.0;
+        final outActive = rawOut > 0.0;
+        if (!inActive && !outActive) return content!;
+
+        var current = content!;
+        if (inActive) {
+          final t = Motion.springFluid.transform(rawIn);
+          final rect = Rect.lerp(origin, full, t)!;
+          final radius = (22.0 * (1.0 - t)).clamp(0.0, 22.0);
+          final opacity = Curves.easeOut.transform(
+            (rawIn / 0.28).clamp(0.0, 1.0),
+          );
+          final scrimAlpha = (maxScrim * t).clamp(0.0, maxScrim);
+          current = Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: scrimAlpha),
+                ),
+              ),
+              Positioned(
+                left: rect.left,
+                top: rect.top,
+                width: rect.width,
+                height: rect.height,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(radius),
+                    ),
+                    shadows: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: (dark ? 0.42 : 0.20) * (1.0 - t * 0.5),
+                        ),
+                        blurRadius: 28 * (1.0 - t * 0.3),
+                        offset: Offset(0, 10 * (1.0 - t)),
+                      ),
+                    ],
+                  ),
+                  child: ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(radius),
+                    clipBehavior: radius > 0.5 ? Clip.antiAlias : Clip.none,
+                    child: Opacity(
+                      opacity: opacity,
+                      child: FittedBox(
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: full.width,
+                          height: full.height,
+                          child: current,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
+        if (outActive) {
+          final tOut = Motion.springFluid.transform(rawOut);
+          final scale = lerpDouble(1.0, 0.955, tOut)!;
+          final dx = -0.22 * tOut;
+          final radius = (20.0 * tOut).clamp(0.0, 20.0);
+          final scrimAlpha = (maxScrim * 0.7 * tOut).clamp(0.0, maxScrim);
+          current = FractionalTranslation(
+            translation: Offset(dx, 0),
+            child: Transform.scale(
+              scale: scale,
+              alignment: Alignment.center,
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(radius),
+                clipBehavior: radius > 0.5 ? Clip.antiAlias : Clip.none,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    current,
+                    if (scrimAlpha > 0.002)
+                      IgnorePointer(
+                        child: ColoredBox(
+                          color: Colors.black.withValues(alpha: scrimAlpha),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return current;
+      },
+    );
+  }
 }
 
 const pageTransitions = PageTransitionsTheme(
@@ -127,13 +281,12 @@ class ColorOsPageTransitionsBuilder extends PageTransitionsBuilder {
   ) {
     if (Motion.reduced(context)) return child;
     final form = AppScope.formFactorOf(context);
-    final compact = form == FormFactor.phone;
+    final compact = form == FormFactor.phone || form == FormFactor.pad;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final enterSlide = compact ? 0.26 : 0.14;
-    final exitSlide = compact ? -0.09 : -0.05;
-    final enterScale = compact ? 0.965 : 0.982;
-    final exitScale = compact ? 0.945 : 0.968;
-    final maxRadius = compact ? 28.0 : 18.0;
+    final enterSlide = compact ? 1.0 : 0.32;
+    final exitSlide = compact ? -0.24 : -0.08;
+    final exitScale = compact ? 0.955 : 0.975;
+    final maxRadius = compact ? 24.0 : 16.0;
     final maxScrim = dark ? 0.28 : 0.14;
 
     return AnimatedBuilder(
@@ -151,19 +304,33 @@ class ColorOsPageTransitionsBuilder extends PageTransitionsBuilder {
 
         var current = content!;
         if (inActive) {
-          final opacity = Curves.easeOut.transform(
-            (rawIn / 0.36).clamp(0.0, 1.0),
-          );
           final radius = (maxRadius * (1.0 - tIn)).clamp(0.0, maxRadius);
-          final scale = lerpDouble(enterScale, 1.0, tIn)!;
           final dx = enterSlide * (1.0 - tIn);
+          final shadowAlpha = ((dark ? 0.45 : 0.18) * (1.0 - tIn * 0.6)).clamp(
+            0.0,
+            0.5,
+          );
+          final pageOpacity = compact
+              ? 1.0
+              : Curves.easeOut.transform((rawIn / 0.35).clamp(0.0, 1.0));
           current = FractionalTranslation(
             translation: Offset(dx, 0),
-            child: Transform.scale(
-              scale: scale,
-              alignment: Alignment.centerRight,
-              child: Opacity(
-                opacity: opacity,
+            child: Opacity(
+              opacity: pageOpacity,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(radius),
+                  ),
+                  shadows: [
+                    if (shadowAlpha > 0.005)
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: shadowAlpha),
+                        blurRadius: 24,
+                        offset: const Offset(-6, 0),
+                      ),
+                  ],
+                ),
                 child: ClipRSuperellipse(
                   borderRadius: BorderRadius.circular(radius),
                   clipBehavior: radius > 0.5 ? Clip.antiAlias : Clip.none,

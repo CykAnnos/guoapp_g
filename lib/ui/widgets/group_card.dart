@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../theme/app_theme.dart';
+import '../theme/motion.dart';
 import 'focus_ring.dart';
 
 class GroupCard extends StatelessWidget {
@@ -42,6 +43,80 @@ class GroupCard extends StatelessWidget {
   }
 }
 
+(Color, Color) _badgeGradient(IconData icon, ColorScheme colors) {
+  if (icon == Icons.settings_outlined || icon == Icons.settings_rounded) {
+    return (const Color(0xFFFF6B57), const Color(0xFFFF3B5C));
+  }
+  if (icon == Icons.palette_outlined || icon == Icons.palette_rounded) {
+    return (const Color(0xFFFF7A45), const Color(0xFFFF4D6D));
+  }
+  if (icon == Icons.play_arrow_rounded || icon == Icons.download_rounded) {
+    return (const Color(0xFF3B82F6), const Color(0xFF2563EB));
+  }
+  if (icon == Icons.extension_outlined ||
+      icon == Icons.keyboard_outlined ||
+      icon == Icons.keyboard_rounded) {
+    return (const Color(0xFF8B5CF6), const Color(0xFF6366F1));
+  }
+  if (icon == Icons.subtitles_outlined ||
+      icon == Icons.subtitles_rounded ||
+      icon == Icons.shield_outlined ||
+      icon == Icons.shield_rounded) {
+    return (const Color(0xFF10B981), const Color(0xFF059669));
+  }
+  if (icon == Icons.language_rounded ||
+      icon == Icons.info_outline_rounded ||
+      icon == Icons.info_rounded) {
+    return (const Color(0xFF0EA5E9), const Color(0xFF2563EB));
+  }
+  if (icon == Icons.storage_rounded) {
+    return (const Color(0xFFF59E0B), const Color(0xFFEA580C));
+  }
+  if (icon == Icons.manage_accounts_outlined ||
+      icon == Icons.manage_accounts_rounded) {
+    return (const Color(0xFFEC4899), const Color(0xFFE11D48));
+  }
+  final palette = [
+    (const Color(0xFF3B82F6), const Color(0xFF2563EB)),
+    (const Color(0xFFFF5E62), const Color(0xFFFF3B5C)),
+    (const Color(0xFF10B981), const Color(0xFF059669)),
+    (const Color(0xFF8B5CF6), const Color(0xFF6366F1)),
+    (const Color(0xFF0EA5E9), const Color(0xFF0284C7)),
+    (const Color(0xFFF59E0B), const Color(0xFFEA580C)),
+  ];
+  return palette[icon.codePoint.abs() % palette.length];
+}
+
+Widget _tileIconBadge(
+  IconData icon,
+  ColorScheme colors, {
+  required double size,
+  required double iconSize,
+  required double radius,
+}) {
+  final (start, end) = _badgeGradient(icon, colors);
+  return Container(
+    width: size,
+    height: size,
+    decoration: ShapeDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [start, end],
+      ),
+      shape: smoothShape(radius),
+      shadows: [
+        BoxShadow(
+          color: end.withValues(alpha: 0.24),
+          blurRadius: 8,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    ),
+    child: Icon(icon, size: iconSize, color: Colors.white),
+  );
+}
+
 class SettingsTile extends StatelessWidget {
   const SettingsTile({
     super.key,
@@ -67,9 +142,14 @@ class SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    void handleTap() {
+      MotionOrigin.primeFrom(context);
+      onTap?.call();
+    }
+
     if (AppScope.formFactorOf(context) == FormFactor.window) {
       return InkWell(
-        onTap: enabled ? onTap : null,
+        onTap: enabled && onTap != null ? handleTap : null,
         splashFactory: NoSplash.splashFactory,
         overlayColor: AppTheme.overlay(colors.onSurface),
         child: ConstrainedBox(
@@ -80,18 +160,12 @@ class SettingsTile extends StatelessWidget {
               spacing: 14,
               children: [
                 if (icon != null)
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: ShapeDecoration(
-                      color: colors.surfaceContainerHighest,
-                      shape: smoothShape(9),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 18,
-                      color: colors.onSurfaceVariant,
-                    ),
+                  _tileIconBadge(
+                    icon!,
+                    colors,
+                    size: 34,
+                    iconSize: 18,
+                    radius: 10,
                   ),
                 Expanded(
                   child: Column(
@@ -156,14 +230,12 @@ class SettingsTile extends StatelessWidget {
         horizontalTitleGap: 14,
         leading: icon == null
             ? null
-            : Container(
-                width: 40,
-                height: 40,
-                decoration: ShapeDecoration(
-                  color: colors.surfaceContainerHighest,
-                  shape: smoothShape(AppRadius.control),
-                ),
-                child: Icon(icon, size: 21, color: colors.onSurfaceVariant),
+            : _tileIconBadge(
+                icon!,
+                colors,
+                size: 38,
+                iconSize: 20,
+                radius: AppRadius.control,
               ),
         titleTextStyle:
             ListTileTheme.of(context).titleTextStyle ??
@@ -192,7 +264,7 @@ class SettingsTile extends StatelessWidget {
                         ),
                     ],
                   )),
-        onTap: onTap,
+        onTap: enabled && onTap != null ? handleTap : null,
         enabled: enabled,
       ),
     );

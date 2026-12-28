@@ -15,7 +15,7 @@ void main() {
         const prefs = DockPreferences();
         expect(prefs.style, DockStyle.floating);
         expect(prefs.material, DockMaterial.liquidGlass);
-        expect(prefs.autoHide, isTrue);
+        expect(prefs.autoHide, isFalse);
         expect(prefs.solidOpacity, dockDefaultSolidOpacity);
         expect(prefs.frostedOpacity, dockDefaultFrostedOpacity);
         expect(prefs.liquidGlassOpacity, dockDefaultLiquidGlassOpacity);
@@ -96,7 +96,7 @@ void main() {
       });
       expect(parsed.style, DockStyle.floating);
       expect(parsed.material, DockMaterial.liquidGlass);
-      expect(parsed.autoHide, isTrue);
+      expect(parsed.autoHide, isFalse);
       expect(parsed.solidOpacity, dockDefaultSolidOpacity);
       expect(parsed.frostedOpacity, dockOpacityMin);
       expect(parsed.liquidGlassOpacity, dockOpacityMax);

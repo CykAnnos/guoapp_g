@@ -1,10 +1,15 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app_language.dart';
 import '../../local_store.dart';
 import '../../models.dart';
+import '../detail/detail_page.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
+import 'cover_image.dart';
 import 'focus_ring.dart';
 import 'motion/motion_widgets.dart';
 
@@ -22,35 +27,185 @@ Future<void> quickFollow(
   LocalStore store,
   Drama drama,
 ) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final followed = store.isFavorite(drama.id);
-  try {
-    await store.toggleFavorite(drama);
-  } catch (failure) {
-    messenger.showSnackBar(SnackBar(content: Text('$failure')));
-    return;
-  }
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        persist: false,
-        content: Text(
-          followed
-              ? tr('已取消追剧「{0}」', [drama.title])
-              : tr('已追剧「{0}」', [drama.title]),
+  HapticFeedback.mediumImpact();
+  final action = await showGeneralDialog<_DramaMenuAction>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: 0.36),
+    transitionDuration: Motion.of(context, Motion.long),
+    pageBuilder: (dialogContext, _, _) =>
+        _DramaContextMenu(drama: drama, followed: store.isFavorite(drama.id)),
+    transitionBuilder: (dialogContext, animation, _, child) {
+      final t = animation.status == AnimationStatus.reverse
+          ? Curves.easeOut.transform(animation.value)
+          : Motion.springBouncy.transform(animation.value);
+      final opacity = animation.value.clamp(0.0, 1.0);
+      return BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12 * opacity, sigmaY: 12 * opacity),
+        child: FadeTransition(
+          opacity: animation,
+          child: Transform.scale(scale: 0.88 + 0.12 * t, child: child),
         ),
-        action: SnackBarAction(
-          label: tr('撤销'),
-          onPressed: () => store
-              .toggleFavorite(drama)
-              .catchError(
-                (Object failure) =>
-                    messenger.showSnackBar(SnackBar(content: Text('$failure'))),
+      );
+    },
+  );
+  if (!context.mounted || action == null) return;
+  switch (action) {
+    case _DramaMenuAction.toggleFollow:
+      final messenger = ScaffoldMessenger.of(context);
+      final followed = store.isFavorite(drama.id);
+      try {
+        await store.toggleFavorite(drama);
+      } catch (failure) {
+        messenger.showSnackBar(SnackBar(content: Text('$failure')));
+        return;
+      }
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            persist: false,
+            content: Text(
+              followed
+                  ? tr('已取消追剧「{0}」', [drama.title])
+                  : tr('已追剧「{0}」', [drama.title]),
+            ),
+            action: SnackBarAction(
+              label: tr('撤销'),
+              onPressed: () => store
+                  .toggleFavorite(drama)
+                  .catchError(
+                    (Object failure) => messenger.showSnackBar(
+                      SnackBar(content: Text('$failure')),
+                    ),
+                  ),
+            ),
+          ),
+        );
+    case _DramaMenuAction.openDetail:
+      await openDramaDetail(context, store, drama);
+  }
+}
+
+enum _DramaMenuAction { toggleFollow, openDetail }
+
+class _DramaContextMenu extends StatelessWidget {
+  const _DramaContextMenu({required this.drama, required this.followed});
+
+  final Drama drama;
+  final bool followed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final glassBg = (dark ? const Color(0xFF1F2430) : Colors.white).withValues(
+      alpha: dark ? 0.86 : 0.92,
+    );
+    final glassBorder = (dark ? Colors.white : Colors.black).withValues(
+      alpha: dark ? 0.12 : 0.08,
+    );
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Material(
+                color: glassBg,
+                shape: smoothShape(24, side: BorderSide(color: glassBorder)),
+                clipBehavior: Clip.antiAlias,
+                elevation: 10,
+                shadowColor: Colors.black.withValues(alpha: 0.28),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    spacing: 14,
+                    children: [
+                      SizedBox(
+                        width: 68,
+                        height: 102,
+                        child: DramaCover(
+                          drama: drama,
+                          radius: 14,
+                          details: false,
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 6,
+                          children: [
+                            Text(
+                              drama.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            if (drama.episodes > 0)
+                              Text(
+                                tr('{0}集', [drama.episodes]),
+                                style: theme.textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
+              const SizedBox(height: 12),
+              Material(
+                color: glassBg,
+                shape: smoothShape(22, side: BorderSide(color: glassBorder)),
+                clipBehavior: Clip.antiAlias,
+                elevation: 10,
+                shadowColor: Colors.black.withValues(alpha: 0.28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      leading: Icon(
+                        followed
+                            ? Icons.bookmark_remove_rounded
+                            : Icons.bookmark_add_rounded,
+                        color: const Color(0xFFFF4D5E),
+                      ),
+                      title: Text(followed ? '取消收藏' : '添加收藏'),
+                      onTap: () => Navigator.of(
+                        context,
+                      ).pop(_DramaMenuAction.toggleFollow),
+                    ),
+                    Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: glassBorder,
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.open_in_new_rounded,
+                        color: Color(0xFF2B6BFF),
+                      ),
+                      title: const Text('打开详情'),
+                      onTap: () => Navigator.of(
+                        context,
+                      ).pop(_DramaMenuAction.openDetail),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
 }
 
 class FollowPill extends StatelessWidget {

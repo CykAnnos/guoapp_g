@@ -13,7 +13,7 @@ class DockPreferences {
     this.style = DockStyle.floating,
     this.floatingMaterial = DockMaterial.liquidGlass,
     DockMaterial classicMaterial = DockMaterial.frosted,
-    this.autoHide = true,
+    this.autoHide = false,
     this.solidOpacity = dockDefaultSolidOpacity,
     this.frostedOpacity = dockDefaultFrostedOpacity,
     this.liquidGlassOpacity = dockDefaultLiquidGlassOpacity,
@@ -105,7 +105,7 @@ class DockPreferences {
           DockMaterial.frosted,
       autoHide: switch (json['autoHide']) {
         final bool value => value,
-        _ => true,
+        _ => false,
       },
       solidOpacity: _readOpacity(json['solidOpacity'], dockDefaultSolidOpacity),
       frostedOpacity: _readOpacity(
