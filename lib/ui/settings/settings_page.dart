@@ -397,6 +397,7 @@ class _SettingsPageState extends State<SettingsPage> {
         body: StaggerScope(
           maxWave: 7,
           offsetY: 16,
+          animateInitial: false,
           followEntrance: false,
           child: ListView(
             dragStartBehavior: AppScope.dragStartOf(context),

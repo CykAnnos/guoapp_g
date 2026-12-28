@@ -9,6 +9,7 @@ import '../theme/motion.dart';
 import '../theme/app_theme.dart';
 import 'cover_image.dart';
 import 'focus_ring.dart';
+import 'follow_button.dart';
 import 'label_fit.dart';
 import 'motion/motion_widgets.dart';
 import 'motion/poster_flight.dart';
@@ -130,9 +131,17 @@ class _PosterButtonState extends State<_PosterButton> {
       onLongPress: widget.onMore == null
           ? null
           : () {
-              if (!_mouseDown || widget.allowMouseMore) widget.onMore?.call();
+              if (!_mouseDown || widget.allowMouseMore) {
+                DramaMenuOrigin.primeFrom(context);
+                widget.onMore?.call();
+              }
             },
-      onSecondaryTap: widget.allowMouseMore ? widget.onMore : null,
+      onSecondaryTap: widget.allowMouseMore && widget.onMore != null
+          ? () {
+              DramaMenuOrigin.primeFrom(context);
+              widget.onMore?.call();
+            }
+          : null,
       onFocusChange: (focused) {
         if (_focused != focused) setState(() => _focused = focused);
       },

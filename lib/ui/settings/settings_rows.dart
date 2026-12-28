@@ -54,7 +54,7 @@ class _RouteTransitionCurve {
         animation.status == AnimationStatus.dismissed;
     if (!closing) {
       _closeStartRaw = null;
-      final t = Curves.easeOutCubic.transform(raw);
+      final t = Motion.springFluid.transform(raw);
       final opacity = Curves.easeOut.transform(
         (raw / opacityFinish).clamp(0.0, 1.0),
       );

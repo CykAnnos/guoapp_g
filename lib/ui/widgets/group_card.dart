@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../theme/app_theme.dart';
-import '../theme/motion.dart';
 import 'focus_ring.dart';
 
 class GroupCard extends StatelessWidget {
@@ -44,6 +43,9 @@ class GroupCard extends StatelessWidget {
 }
 
 (Color, Color) _badgeGradient(IconData icon, ColorScheme colors) {
+  if (icon == Icons.history_rounded) {
+    return (const Color(0xFF06B6D4), const Color(0xFF0284C7));
+  }
   if (icon == Icons.settings_outlined || icon == Icons.settings_rounded) {
     return (const Color(0xFFFF6B57), const Color(0xFFFF3B5C));
   }
@@ -142,14 +144,9 @@ class SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    void handleTap() {
-      MotionOrigin.primeFrom(context);
-      onTap?.call();
-    }
-
     if (AppScope.formFactorOf(context) == FormFactor.window) {
       return InkWell(
-        onTap: enabled && onTap != null ? handleTap : null,
+        onTap: enabled ? onTap : null,
         splashFactory: NoSplash.splashFactory,
         overlayColor: AppTheme.overlay(colors.onSurface),
         child: ConstrainedBox(
@@ -264,7 +261,7 @@ class SettingsTile extends StatelessWidget {
                         ),
                     ],
                   )),
-        onTap: enabled && onTap != null ? handleTap : null,
+        onTap: onTap,
         enabled: enabled,
       ),
     );

@@ -1,4 +1,5 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:async';
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,30 @@ import '../theme/motion.dart';
 import 'cover_image.dart';
 import 'focus_ring.dart';
 import 'motion/motion_widgets.dart';
+
+abstract final class DramaMenuOrigin {
+  static Rect? _pending;
+
+  static void primeFrom(BuildContext context) {
+    final ro = context.findRenderObject();
+    if (ro is! RenderBox || !ro.attached || !ro.hasSize) return;
+    final rect = MatrixUtils.transformRect(
+      ro.getTransformTo(null),
+      Offset.zero & ro.size,
+    );
+    if (rect.isEmpty) return;
+    _pending = rect;
+    scheduleMicrotask(() {
+      if (identical(_pending, rect)) _pending = null;
+    });
+  }
+
+  static Rect? take() {
+    final rect = _pending;
+    _pending = null;
+    return rect;
+  }
+}
 
 Future<void> _toggle(BuildContext context, LocalStore store, Drama drama) =>
     store.toggleFavorite(drama).catchError((Object failure) {
@@ -28,6 +53,11 @@ Future<void> quickFollow(
   Drama drama,
 ) async {
   HapticFeedback.mediumImpact();
+  final origin = DramaMenuOrigin.take();
+  final screenSize = MediaQuery.sizeOf(context);
+  final delta = origin == null || screenSize.isEmpty
+      ? Offset.zero
+      : origin.center - Offset(screenSize.width / 2, screenSize.height / 2);
   final action = await showGeneralDialog<_DramaMenuAction>(
     context: context,
     barrierDismissible: true,
@@ -37,15 +67,27 @@ Future<void> quickFollow(
     pageBuilder: (dialogContext, _, _) =>
         _DramaContextMenu(drama: drama, followed: store.isFavorite(drama.id)),
     transitionBuilder: (dialogContext, animation, _, child) {
-      final t = animation.status == AnimationStatus.reverse
-          ? Curves.easeOut.transform(animation.value)
+      final reverse = animation.status == AnimationStatus.reverse;
+      final t = reverse
+          ? Motion.springFluid.transform(animation.value)
           : Motion.springBouncy.transform(animation.value);
-      final opacity = animation.value.clamp(0.0, 1.0);
+      final opacity = Curves.easeOut.transform(
+        (animation.value / 0.55).clamp(0.0, 1.0),
+      );
+      final offset = Offset.lerp(
+        delta * 0.72,
+        Offset.zero,
+        t.clamp(0.0, 1.05),
+      )!;
+      final scale = lerpDouble(0.56, 1.0, t)!;
       return BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12 * opacity, sigmaY: 12 * opacity),
-        child: FadeTransition(
-          opacity: animation,
-          child: Transform.scale(scale: 0.88 + 0.12 * t, child: child),
+        filter: ImageFilter.blur(sigmaX: 16 * opacity, sigmaY: 16 * opacity),
+        child: Opacity(
+          opacity: opacity,
+          child: Transform.translate(
+            offset: offset,
+            child: Transform.scale(scale: scale, child: child),
+          ),
         ),
       );
     },

@@ -79,27 +79,37 @@ class MinePage extends StatelessWidget {
 
   void _openSettings(BuildContext context) => openSettings(context, store);
 
-  Widget _entries(BuildContext context) => GroupCard(
-    children: [
-      if (store.canDownload)
+  Widget _entries(BuildContext context, {bool includeHistory = false}) {
+    final historyCount = store.history.length;
+    return GroupCard(
+      children: [
+        if (includeHistory)
+          SettingsTile(
+            icon: Icons.history_rounded,
+            title: tr('最近观看'),
+            value: historyCount > 0 ? '$historyCount' : null,
+            onTap: () => _openHistory(context),
+          ),
+        if (store.canDownload)
+          SettingsTile(
+            icon: Icons.download_rounded,
+            title: tr('下载'),
+            onTap: () => _openDownloads(context),
+          ),
+        if (store.profile.admin)
+          SettingsTile(
+            icon: Icons.extension_outlined,
+            title: tr('模块'),
+            onTap: () => _openModules(context),
+          ),
         SettingsTile(
-          icon: Icons.download_rounded,
-          title: tr('下载'),
-          onTap: () => _openDownloads(context),
+          icon: Icons.settings_outlined,
+          title: tr('设置'),
+          onTap: () => _openSettings(context),
         ),
-      if (store.profile.admin)
-        SettingsTile(
-          icon: Icons.extension_outlined,
-          title: tr('模块'),
-          onTap: () => _openModules(context),
-        ),
-      SettingsTile(
-        icon: Icons.settings_outlined,
-        title: tr('设置'),
-        onTap: () => _openSettings(context),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _poster(
     BuildContext context,
@@ -122,74 +132,28 @@ class MinePage extends StatelessWidget {
     );
   }
 
-  Widget _phone(BuildContext context) {
-    const width = 100.0;
-    final history = store.history.take(20).toList();
-    return ListView(
-      dragStartBehavior: AppScope.dragStartOf(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.paddingOf(context).bottom + 24,
+  Widget _phone(BuildContext context) => ListView(
+    dragStartBehavior: AppScope.dragStartOf(context),
+    padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
+    children: [
+      PageHeader(title: tr('我的')),
+      StaggerWave(
+        wave: 0,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _userCard(context),
+        ),
       ),
-      children: [
-        PageHeader(title: tr('我的')),
-        StaggerWave(
-          wave: 0,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _userCard(context),
-          ),
+      const SizedBox(height: 16),
+      StaggerWave(
+        wave: 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _entries(context, includeHistory: true),
         ),
-        StaggerWave(
-          wave: 1,
-          child: SectionHeader(
-            title: tr('最近观看'),
-            action: tr('全部'),
-            onAction: () => _openHistory(context),
-          ),
-        ),
-        const SizedBox(height: 6),
-        if (history.isEmpty)
-          const StaggerWave(
-            wave: 2,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: _EmptyHistory(height: 150),
-            ),
-          )
-        else
-          SizedBox(
-            height: ProgressPoster.extentFor(context, width),
-            child: ListMotion(
-              ids: history.map((entry) => entry.drama.id),
-              filter: store.profile.id,
-              builder: (changes) => ListView.separated(
-                findItemIndexCallback: changes.indexOf,
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: history.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, index) => changes.item(
-                  StaggerWave(
-                    key: ValueKey(history[index].drama.id),
-                    wave: 2 + index,
-                    child: _poster(context, history[index], width),
-                  ),
-                  position: (i) => Offset(i * (width + 10), 0),
-                ),
-              ),
-            ),
-          ),
-        const SizedBox(height: 16),
-        StaggerWave(
-          wave: 3,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _entries(context),
-          ),
-        ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 
   Widget _wide(BuildContext context) {
     final desktop = AppScope.formFactorOf(context) == FormFactor.window;
