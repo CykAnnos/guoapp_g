@@ -737,7 +737,18 @@ class ExplorePageState extends State<ExplorePage> {
     if (!mounted || pager == null || !pager.hasClients || _dragging) return;
     final page = pager.page;
     if (page == null || (page - index).abs() < .01) return;
-    pager.jumpToPage(index);
+    final duration = Motion.of(context, Motion.medium);
+    if ((page - index).abs() <= 2 && duration > Duration.zero) {
+      unawaited(
+        pager.animateToPage(
+          index,
+          duration: duration,
+          curve: Motion.springFluid,
+        ),
+      );
+    } else {
+      pager.jumpToPage(index);
+    }
   }
 
   void _toTop() {
@@ -770,11 +781,10 @@ class ExplorePageState extends State<ExplorePage> {
             : status,
       );
     }
-    final activeTab = tab.id == explore.tab.id;
     final staggerInitial =
         page?.resolveStagger(_revealedTabs, _pendingTabReplays) ??
         (_pendingTabReplays.remove(tab.id) || _revealedTabs.add(tab.id));
-    final epoch = (_tabEpochs[tab.id] ?? 0) + (activeTab ? _entranceEpoch : 0);
+    final epoch = _tabEpochs[tab.id] ?? 0;
     final desktop = AppScope.formFactorOf(context) == FormFactor.window;
     return _ExploreContent(
       grid: _grid(
@@ -1178,7 +1188,8 @@ class _CategoryPage extends StatefulWidget {
   State<_CategoryPage> createState() => _CategoryPageState();
 }
 
-class _CategoryPageState extends State<_CategoryPage> {
+class _CategoryPageState extends State<_CategoryPage>
+    with AutomaticKeepAliveClientMixin {
   final scroll = ScrollController();
   final refresh = GlobalKey<PullRefreshState>();
   bool? _staggerInitial;
@@ -1186,6 +1197,9 @@ class _CategoryPageState extends State<_CategoryPage> {
   bool resolveStagger(Set<String> revealed, Set<String> pending) =>
       _staggerInitial ??=
           (pending.remove(widget.id) || revealed.add(widget.id));
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -1203,5 +1217,8 @@ class _CategoryPageState extends State<_CategoryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, this);
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.builder(context, this);
+  }
 }

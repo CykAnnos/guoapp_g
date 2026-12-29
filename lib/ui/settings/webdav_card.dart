@@ -9,7 +9,6 @@ import '../app_scope.dart';
 import '../theme/app_theme.dart';
 import '../widgets/desktop_page_header.dart';
 import '../widgets/destructive_confirmation.dart';
-import '../widgets/focus_ring.dart';
 import '../widgets/form_text_field.dart';
 import '../widgets/group_card.dart';
 import 'lan_webdav_dialog.dart';
@@ -496,103 +495,196 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
         ],
       );
     }
-    return AlertDialog(
-      title: Text(widget.fromLan ? tr('确认局域网收到的配置') : tr('WebDAV 服务器配置')),
-      content: SizedBox(
-        width: 440,
+    Widget mobileField({
+      required String label,
+      required TextEditingController controller,
+      String? hint,
+      bool url = false,
+      bool obscure = false,
+      bool autofocus = false,
+      Widget? action,
+    }) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ?action,
+          ],
+        ),
+        FormTextField(
+          controller: controller,
+          url: url,
+          obscure: obscure,
+          enabled: !_testing,
+          autofocus: autofocus,
+          decoration: InputDecoration(
+            hintText: hint,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+          ),
+        ),
+      ],
+    );
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      shape: smoothShape(AppRadius.card),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
         child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
+            spacing: 14,
             children: [
-              FormTextField(
+              Text(
+                widget.fromLan ? tr('确认局域网收到的配置') : tr('WebDAV 服务器配置'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              mobileField(
+                label: tr('服务器地址'),
                 controller: _url,
+                hint: 'https://dav.jianguoyun.com/dav/',
                 url: true,
-                enabled: !_testing,
                 autofocus: !widget.fromLan,
-                decoration: InputDecoration(
-                  labelText: tr('服务器地址'),
-                  hintText: 'https://dav.jianguoyun.com/dav/',
+                action: GestureDetector(
+                  onTap: _testing
+                      ? null
+                      : () {
+                          _url.text = 'https://dav.jianguoyun.com/dav/';
+                          if (_directory.text.trim().isEmpty) {
+                            _directory.text = appSlug;
+                          }
+                          setState(() {
+                            _status = '已填入坚果云地址，请填写邮箱与应用密码';
+                            _statusError = false;
+                          });
+                        },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: colors.primary.withValues(alpha: 0.12),
+                      shape: smoothShape(8),
+                    ),
+                    child: Text(
+                      '填入坚果云',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              FormTextField(
+              mobileField(
+                label: tr('远程目录'),
                 controller: _directory,
-                enabled: !_testing,
-                decoration: InputDecoration(
-                  labelText: tr('远程目录'),
-                  hintText: appSlug,
-                ),
+                hint: appSlug,
               ),
-              FormTextField(
+              mobileField(
+                label: tr('用户名'),
                 controller: _username,
-                enabled: !_testing,
-                decoration: InputDecoration(
-                  labelText: tr('用户名'),
-                  hintText: tr('选填'),
-                ),
+                hint: tr('选填'),
               ),
-              FormTextField(
+              mobileField(
+                label: tr('密码 / 应用密码'),
                 controller: _password,
+                hint: tr('选填，仅保存在本机'),
                 obscure: true,
-                enabled: !_testing,
-                decoration: InputDecoration(
-                  labelText: tr('密码 / 应用密码'),
-                  hintText: tr('选填，仅保存在本机'),
-                ),
               ),
               Text(
                 tr('WebDAV 仅同步当前用户的追剧、历史和搜索，密码仅存本机。旧版无法读取压缩文件，请先将所有设备升级到新版。'),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.45,
+                ),
               ),
               if (_status case final message?)
-                Text(
-                  message,
-                  style: TextStyle(
-                    color: _statusError ? colors.error : colors.primary,
-                    fontSize: 13,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: (_statusError ? colors.error : colors.primary)
+                        .withValues(alpha: 0.10),
+                    shape: smoothShape(12),
+                  ),
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      color: _statusError ? colors.error : colors.primary,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
                   ),
                 ),
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _testing ? null : _test,
+                      child: Text(_testing ? tr('测试中…') : tr('测试连接')),
+                    ),
+                  ),
+                  if (widget.hasExisting && !widget.fromLan)
+                    OutlinedButton(
+                      onPressed: _testing
+                          ? null
+                          : () => Navigator.pop(
+                              context,
+                              const _ConfigResult(cleared: true),
+                            ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.error,
+                        side: BorderSide(
+                          color: colors.error.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Text(tr('清除')),
+                    ),
+                ],
+              ),
+              Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: _testing ? null : () => Navigator.pop(context),
+                      child: Text(tr('取消')),
+                    ),
+                  ),
+                  Expanded(
+                    child: FilledButton(
+                      autofocus: widget.fromLan,
+                      onPressed: _testing ? null : _save,
+                      child: Text(tr('保存')),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
-      actions: [
-        if (widget.hasExisting && !widget.fromLan)
-          FocusRing(
-            child: TextButton(
-              onPressed: _testing
-                  ? null
-                  : () => Navigator.pop(
-                      context,
-                      const _ConfigResult(cleared: true),
-                    ),
-              style: TextButton.styleFrom(foregroundColor: colors.error),
-              child: Text(tr('清除')),
-            ),
-          ),
-        FocusRing(
-          child: TextButton(
-            onPressed: _testing ? null : _test,
-            child: Text(_testing ? tr('测试中…') : tr('测试连接')),
-          ),
-        ),
-        FocusRing(
-          child: TextButton(
-            onPressed: _testing ? null : () => Navigator.pop(context),
-            child: Text(tr('取消')),
-          ),
-        ),
-        FocusRing(
-          child: FilledButton(
-            autofocus: widget.fromLan,
-            onPressed: _testing ? null : _save,
-            child: Text(tr('保存')),
-          ),
-        ),
-      ],
     );
   }
 }

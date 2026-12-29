@@ -133,10 +133,10 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
     final anim = controller ?? animation;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final dock = style == PlaybackTransitionStyle.dock;
-    final maxScrim = dark ? 0.46 : 0.24;
+    final maxScrim = dark ? 0.65 : 0.42;
     final alignment = dock
         ? const Alignment(0, 0.25)
-        : const Alignment(0, -0.04);
+        : const Alignment(0, -0.06);
 
     return AnimatedBuilder(
       animation: anim,
@@ -190,12 +190,13 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
 
         final active = !settled;
         final scale = active
-            ? lerpDouble(dock ? 0.978 : (closing ? 0.966 : 0.964), 1.0, t)!
+            ? lerpDouble(dock ? 0.94 : (closing ? 0.90 : 0.88), 1.0, t)!
             : 1.0;
         final dy = active
-            ? (dock ? (closing ? 28.0 : 34.0) : 14.0) * (1.0 - t)
+            ? (dock ? (closing ? 34.0 : 42.0) : (closing ? 28.0 : 38.0)) *
+                  (1.0 - t)
             : 0.0;
-        final radius = active ? (dock ? 24.0 : 20.0) * (1.0 - t) : 0.0;
+        final radius = active ? (dock ? 28.0 : 32.0) * (1.0 - t) : 0.0;
         final scrimColor = active && scrimT > 0.002
             ? Colors.black.withValues(alpha: maxScrim * scrimT)
             : Colors.transparent;
