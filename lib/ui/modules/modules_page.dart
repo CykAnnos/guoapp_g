@@ -20,6 +20,7 @@ import '../../source_modules.dart';
 import '../app_scope.dart';
 import '../settings/settings_rows.dart';
 import 'lan_transfer_dialog.dart';
+import 'module_generator_dialog.dart';
 import 'module_install.dart';
 import '../settings/source_account_view.dart';
 import '../theme/app_theme.dart';
@@ -326,6 +327,20 @@ class _ModulesPageState extends State<ModulesPage>
     }
     await _install(await _repository.prepareModule(file: location));
   });
+
+  Future<void> _installGenerated() async {
+    final zipPath = await showModuleGeneratorDialog(context);
+    if (zipPath == null || !mounted) return;
+    await _run(() async {
+      try {
+        await _install(await _repository.prepareModule(file: zipPath));
+      } finally {
+        try {
+          await File(zipPath).delete();
+        } catch (_) {}
+      }
+    });
+  }
 
   Future<void> _installAddress() async {
     final address = await showDialog<String>(
@@ -779,6 +794,17 @@ class _ModulesPageState extends State<ModulesPage>
   Widget _manualTab() {
     final enabled = _canInstall;
     return _list([
+      GroupCard(
+        children: [
+          SettingsTile(
+            icon: Icons.auto_awesome_rounded,
+            title: '网址生成站源',
+            subtitle: '输入视频网站网址，自动探测或 AI 辅助生成站源模块并一键安装',
+            enabled: enabled,
+            onTap: enabled ? _installGenerated : null,
+          ),
+        ],
+      ),
       GroupCard(
         children: [
           SettingsTile(

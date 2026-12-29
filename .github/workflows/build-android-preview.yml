@@ -16,6 +16,7 @@ concurrency:
 env:
   GOPROXY: https://proxy.golang.org,direct
   GOSUMDB: sum.golang.org
+  BUNDLED_MODULES: bundled-modules/extra/duanjuhe,bundled-modules/ikanbot,bundled-modules/hanxiaoquan,bundled-modules/sorani,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/extra/girigirilove
   PYTHONUTF8: '1'
 
 jobs:
@@ -24,6 +25,30 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/ikanbot
+          path: bundled-modules/ikanbot
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/hanxiaoquan
+          path: bundled-modules/hanxiaoquan
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/sorani
+          path: bundled-modules/sorani
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/taiquan
+          path: bundled-modules/taiquan
+      - uses: actions/checkout@v4
+        with:
+          repository: zhao-zg/guoapp-modules
+          path: bundled-modules/extra
+          sparse-checkout: |
+            duanjuhe
+            yinhuadm
+            girigirilove
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
