@@ -197,7 +197,14 @@ func (module *jsModule) validCategory(category string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), moduleQuickTimeout)
 	defer cancel()
 	var valid bool
-	return p.call(ctx, "validCategory", &valid, category) == nil && valid
+	err := p.call(ctx, "validCategory", &valid, category)
+	if err == nil {
+		return valid
+	}
+	if strings.Contains(err.Error(), "模块未导出函数 validCategory") {
+		return strings.TrimSpace(category) != ""
+	}
+	return false
 }
 
 func (p *jsProvider) Descriptor() SourceDescriptor { return p.module.descriptor() }

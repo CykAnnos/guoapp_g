@@ -341,6 +341,7 @@ Global object `host` provides synchronous methods:
 
 Export synchronously via module.exports:
 - categories(force) -> [{id, name}]
+- validCategory(category) -> boolean
 - catalogPage(page, category) -> {items: [{id, sourceId, title, cover, episodes, category, desc}], hasMore}
 - search(page, query) -> {items, hasMore}
 - detail(sourceId) -> {drama: {id, sourceId, title, cover, category, desc, episodes}, chapters: [{id, title, currentEpisode, videoUrl, pageUrl, referer}]}
@@ -944,6 +945,9 @@ function parseChapters(vod) {
 }
 
 module.exports = {
+  validCategory: function (category) {
+    return typeof category === 'string' && category.trim().length > 0;
+  },
   categories: function () {
     const data = getJson({ ac: 'list', pg: 1 });
     const list = Array.isArray(data.class) ? data.class : [];
@@ -1121,6 +1125,10 @@ function findMediaUrl(html) {
 }
 
 module.exports = {
+  validCategory: function (category) {
+    if (!category || category === 'all') return true;
+    return CATEGORIES.some(function (c) { return c.id === category; });
+  },
   categories: function () {
     return CATEGORIES.map(function (c) { return { id: c.id, name: c.name }; });
   },
