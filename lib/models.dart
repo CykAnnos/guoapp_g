@@ -40,11 +40,12 @@ class SourceSite {
     entryLabel: json['entryName'] as String? ?? '',
     available: json['available'] == true,
     pagedSearch: json['search'] == true,
-    searchCategories: List.unmodifiable([
-      for (final raw in json['searchCategories'] as List? ?? const [])
-        if (raw is Map)
-          CatalogCategory.fromJson(_jsonMap(raw)),
-    ].where((item) => item.id.isNotEmpty && item.name.isNotEmpty)),
+    searchCategories: List.unmodifiable(
+      [
+        for (final raw in json['searchCategories'] as List? ?? const [])
+          if (raw is Map) CatalogCategory.fromJson(_jsonMap(raw)),
+      ].where((item) => item.id.isNotEmpty && item.name.isNotEmpty),
+    ),
     searchSuggestions: json['suggestions'] == true,
     recommends: json['recommendations'] == true,
     danmaku: json['danmaku'] == true,
@@ -213,12 +214,54 @@ class Drama {
     _ => tr('状态未知'),
   };
 
+  static String _cleanHtmlText(String raw) {
+    if (raw.isEmpty) return '';
+    if (!raw.contains('<') && !raw.contains('&')) return raw.trim();
+    var text = raw
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(
+          RegExp(r'</(?:p|div|li|h[1-6])>', caseSensitive: false),
+          '\n',
+        )
+        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&apos;', "'")
+        .replaceAll('&ldquo;', '“')
+        .replaceAll('&rdquo;', '”')
+        .replaceAll('&lsquo;', '‘')
+        .replaceAll('&rsquo;', '’')
+        .replaceAll('&mdash;', '—')
+        .replaceAll('&ndash;', '–')
+        .replaceAll('&hellip;', '…')
+        .replaceAll('&middot;', '·')
+        .replaceAll('\u3000', ' ');
+    text = text.replaceAllMapped(RegExp(r'&#(\d+);'), (m) {
+      final code = int.tryParse(m.group(1)!);
+      return code != null ? String.fromCharCode(code) : m.group(0)!;
+    });
+    text = text.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) {
+      final code = int.tryParse(m.group(1)!, radix: 16);
+      return code != null ? String.fromCharCode(code) : m.group(0)!;
+    });
+    return text
+        .replaceAll(RegExp(r'[ \t]+\n'), '\n')
+        .replaceAll(RegExp(r'\n[ \t]+'), '\n')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+        .trim();
+  }
+
   factory Drama.fromJson(Map<String, dynamic> json) => Drama(
     id: json['id'] as String? ?? '',
     source: json['source'] as String? ?? 'hongguo',
     sourceId: json['sourceId'] as String? ?? '',
-    title: json['title'] as String? ?? '短剧',
-    description: json['description'] as String? ?? '',
+    title: _cleanHtmlText(json['title'] as String? ?? '短剧'),
+    description: _cleanHtmlText(json['description'] as String? ?? ''),
     cover: json['cover'] as String? ?? '',
     episodes: intValue(json['episodes']),
     category: json['category'] as String? ?? '',

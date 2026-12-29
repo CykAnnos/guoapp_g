@@ -137,10 +137,6 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
     final anim = controller ?? animation;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final dock = style == PlaybackTransitionStyle.dock;
-    final maxScrim = dark ? 0.65 : 0.42;
-    final alignment = dock
-        ? const Alignment(0, 0.25)
-        : const Alignment(0, -0.06);
 
     return AnimatedBuilder(
       animation: anim,
@@ -194,53 +190,19 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
 
         final active = !settled;
         final scrimColor = active && scrimT > 0.002
-            ? Colors.black.withValues(alpha: maxScrim * scrimT)
+            ? Colors.black.withValues(alpha: (dark ? 0.72 : 0.56) * scrimT)
             : Colors.transparent;
-
-        if (active && originRect != null) {
-          final size = MediaQuery.sizeOf(context);
-          final fullRect = Offset.zero & size;
-          final clampedT = t.clamp(0.0, 1.04);
-          final rect = Rect.lerp(originRect, fullRect, clampedT)!;
-          final radius = lerpDouble(24.0, 0.0, t.clamp(0.0, 1.0))!;
-          final scale = lerpDouble(0.92, 1.0, t.clamp(0.0, 1.0))!;
-          final originAlign = Alignment(
-            (originRect!.center.dx / size.width) * 2 - 1,
-            (originRect!.center.dy / size.height) * 2 - 1,
-          );
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              IgnorePointer(child: ColoredBox(color: scrimColor)),
-              ExcludeFocus(
-                excluding: closing,
-                child: IgnorePointer(
-                  ignoring: closing,
-                  child: Opacity(
-                    opacity: pageOpacity.clamp(0.0, 1.0),
-                    child: ClipPath(
-                      clipper: _RectRevealClipper(rect: rect, radius: radius),
-                      child: Transform.scale(
-                        scale: scale,
-                        alignment: originAlign,
-                        child: page,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        }
-
+        final startScale = dock ? 0.94 : (closing ? 0.92 : 0.93);
         final scale = active
-            ? lerpDouble(dock ? 0.94 : (closing ? 0.90 : 0.88), 1.0, t)!
+            ? lerpDouble(startScale, 1.0, t.clamp(0.0, 1.02))!
             : 1.0;
         final dy = active
-            ? (dock ? (closing ? 34.0 : 42.0) : (closing ? 28.0 : 38.0)) *
-                  (1.0 - t)
+            ? (dock ? (closing ? 28.0 : 34.0) : (closing ? 16.0 : 20.0)) *
+                  (1.0 - t.clamp(0.0, 1.0))
             : 0.0;
-        final radius = active ? (dock ? 28.0 : 32.0) * (1.0 - t) : 0.0;
+        final radius = active
+            ? (dock ? 26.0 : 28.0) * (1.0 - t.clamp(0.0, 1.0))
+            : 0.0;
 
         return Stack(
           fit: StackFit.expand,
@@ -256,7 +218,7 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
                     offset: Offset(0, dy),
                     child: Transform.scale(
                       scale: scale,
-                      alignment: alignment,
+                      alignment: Alignment.center,
                       child: ClipRSuperellipse(
                         borderRadius: BorderRadius.circular(radius),
                         clipBehavior: active ? Clip.antiAlias : Clip.none,
@@ -272,21 +234,4 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
       },
     );
   }
-}
-
-class _RectRevealClipper extends CustomClipper<Path> {
-  const _RectRevealClipper({required this.rect, required this.radius});
-
-  final Rect rect;
-  final double radius;
-
-  @override
-  Path getClip(Size size) => Path()
-    ..addRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(radius.clamp(0.0, 48.0))),
-    );
-
-  @override
-  bool shouldReclip(_RectRevealClipper oldClipper) =>
-      oldClipper.rect != rect || oldClipper.radius != radius;
 }
