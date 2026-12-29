@@ -17,7 +17,7 @@ env:
   GOPROXY: https://proxy.golang.org,direct
   GOSUMDB: sum.golang.org
   PROJECT_URL: https://github.com/CykAnnos/guoapp_g
-  BUNDLED_MODULES: bundled-modules/extra/idj-yaguo,bundled-modules/extra/xgshort,bundled-modules/ikanbot,bundled-modules/hanxiaoquan,bundled-modules/sorani,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/extra/girigirilove
+  BUNDLED_MODULES: bundled-modules/extra/jinying,bundled-modules/extra/kkys,bundled-modules/extra/juchangtv,bundled-modules/extra/kankanya,bundled-modules/ikanbot,bundled-modules/hanxiaoquan,bundled-modules/sorani,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/extra/girigirilove
   PYTHONUTF8: '1'
 
 jobs:
@@ -47,8 +47,10 @@ jobs:
           repository: zhao-zg/guoapp-modules
           path: bundled-modules/extra
           sparse-checkout: |
-            idj-yaguo
-            xgshort
+            jinying
+            kkys
+            juchangtv
+            kankanya
             yinhuadm
             girigirilove
       - uses: actions/setup-python@v5

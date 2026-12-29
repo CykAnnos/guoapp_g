@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -36,27 +34,41 @@ class GroupCard extends StatelessWidget {
       width: 0.8,
     );
     final radius = desktop ? AppRadius.control : AppRadius.card;
-    return ClipRSuperellipse(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Material(
-          color: localTheme?.color ?? cardColor,
-          shape: localTheme?.shape ?? smoothShape(radius, side: side),
-          clipBehavior: Clip.antiAlias,
-          child: ListTileTheme.merge(
-            titleTextStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.15,
-              color: colors.onSurface.withValues(alpha: dark ? 0.94 : 0.90),
-            ),
-            subtitleTextStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant.withValues(
-                alpha: dark ? 0.82 : 0.78,
-              ),
-            ),
-            child: Column(children: children),
+    final gradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: dark
+          ? [
+              cardColor.withValues(alpha: 0.90),
+              cardColor.withValues(alpha: 0.78),
+            ]
+          : [
+              Colors.white.withValues(alpha: 0.94),
+              cardColor.withValues(alpha: 0.88),
+            ],
+    );
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        gradient: localTheme?.color == null ? gradient : null,
+        color: localTheme?.color,
+        shape: localTheme?.shape ?? smoothShape(radius, side: side),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        shape: localTheme?.shape ?? smoothShape(radius, side: side),
+        clipBehavior: Clip.antiAlias,
+        child: ListTileTheme.merge(
+          titleTextStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.15,
+            color: colors.onSurface.withValues(alpha: dark ? 0.94 : 0.90),
           ),
+          subtitleTextStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant.withValues(
+              alpha: dark ? 0.82 : 0.78,
+            ),
+          ),
+          child: Column(children: children),
         ),
       ),
     );

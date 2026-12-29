@@ -40,6 +40,7 @@ import android.util.Rational
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.OrientationEventListener
+import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.WindowManager
 import android.provider.Settings
@@ -98,6 +99,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (!hasFocus) consumingMouseBack = false
+        else preferHighRefreshRate()
         super.onWindowFocusChanged(hasFocus)
     }
 
@@ -331,9 +333,11 @@ class MainActivity : FlutterActivity() {
             }
             .maxByOrNull { it.refreshRate }
             ?: return
-        if (best.modeId != window.attributes.preferredDisplayModeId) {
+        if (best.modeId != window.attributes.preferredDisplayModeId ||
+            window.attributes.preferredRefreshRate != best.refreshRate) {
             val params = window.attributes
             params.preferredDisplayModeId = best.modeId
+            params.preferredRefreshRate = best.refreshRate
             window.attributes = params
         }
     }
@@ -381,6 +385,23 @@ class MainActivity : FlutterActivity() {
     override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {
         super.onFlutterSurfaceViewCreated(flutterSurfaceView)
         flutterSurfaceView.holder.addCallback(SurfaceResizeRedrawWait())
+        if (!televisionMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bestRate = display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 0f
+            if (bestRate > 60f) {
+                flutterSurfaceView.holder.addCallback(object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: SurfaceHolder) {
+                        runCatching {
+                            holder.surface.setFrameRate(
+                                bestRate,
+                                Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+                            )
+                        }
+                    }
+                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
+                    override fun surfaceDestroyed(holder: SurfaceHolder) {}
+                })
+            }
+        }
     }
 
     private class SurfaceResizeRedrawWait : SurfaceHolder.Callback2 {
@@ -419,6 +440,7 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         dockTilt?.setResumed(true)
         if (televisionMode) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else preferHighRefreshRate()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -54,7 +54,7 @@ const _backupFlagDefaults = {
   'exploreBanner': true,
   'pureBlack': false,
   'translateContent': false,
-  'blurCoversButton': true,
+  'blurCoversButton': false,
   'blurAllCovers': true,
   'checkUpdates': true,
   'exportAfterDownload': false,
@@ -1631,8 +1631,7 @@ class LocalStore extends ChangeNotifier {
           if (!sameDrama(merged, favorite)) {
             (favorites ??= Map.of(_favorites))[drama.id] = merged;
           }
-          final previousState =
-              states?[drama.id] ?? _followStates[drama.id]!;
+          final previousState = states?[drama.id] ?? _followStates[drama.id]!;
           final nextState = previousState.observe(merged);
           if (!_sameFollowState(nextState, previousState)) {
             (states ??= Map.of(_followStates))[drama.id] = nextState;

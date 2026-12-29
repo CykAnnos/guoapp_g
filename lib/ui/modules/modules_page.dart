@@ -897,7 +897,8 @@ class _ModulesPageState extends State<ModulesPage>
       _progress(),
       Expanded(
         child: StaggerScope(
-          trigger: (_modules != null, _index != null),
+          trigger: _modules != null,
+          animateInitial: false,
           offsetY: 16,
           child: TabBarView(
             controller: _tabs,

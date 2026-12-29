@@ -1617,12 +1617,31 @@ class PlaybackSession extends ChangeNotifier {
         warmed = null;
         prepared = await _loader.use(plan);
       } else {
-        prepared = await _loader.load(
-          detail.drama,
-          detail.episodes[index],
-          quality: _quality,
-          online: _online,
-        );
+        try {
+          prepared = await _loader.load(
+            detail.drama,
+            detail.episodes[index],
+            quality: _quality,
+            online: _online,
+          );
+        } catch (firstError) {
+          if (!_current(ticket) ||
+              recovery != null ||
+              (firstError is AppFailure &&
+                  (firstError.code == 'source_login' ||
+                      firstError.code == 'local_media' ||
+                      firstError.code == 'cancelled'))) {
+            rethrow;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+          if (!_current(ticket)) return;
+          prepared = await _loader.load(
+            detail.drama,
+            detail.episodes[index],
+            quality: _quality,
+            online: _online,
+          );
+        }
       }
       if (prepared == null) return;
       final plan = prepared;

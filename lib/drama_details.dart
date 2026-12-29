@@ -95,7 +95,20 @@ class DramaDetails extends ChangeNotifier {
       unawaited(_loadSeasons(generation));
     }
     try {
-      final detail = await repository.detail(_drama);
+      DramaDetail detail;
+      try {
+        detail = await repository.detail(_drama);
+      } catch (firstError) {
+        if (!_current(generation) ||
+            (firstError is AppFailure &&
+                (firstError.code == 'source_login' ||
+                    firstError.code == 'cancelled'))) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        if (!_current(generation)) return;
+        detail = await repository.detail(_drama);
+      }
       if (!_current(generation)) return;
       _drama = repository.catalogUpdates.current(_drama).merge(detail.drama);
       _episodes = detail.episodes;
