@@ -2,7 +2,7 @@ const englishTexts = <String, String>{
   '无法初始化 ExoPlayer': 'Unable to initialize ExoPlayer',
   'ExoPlayer 初始化失败: {0}': 'ExoPlayer failed to initialize: {0}',
   '播放出错': 'Playback error',
-  '小果影视': 'Xiaoguo Video',
+  'Pikachu 影视': 'Pikachu Video',
   '无法创建文件': 'Unable to create file',
   '无法申请存储权限': 'Unable to request storage permission',
   '导出失败': 'Export failed',
@@ -489,7 +489,8 @@ const englishTexts = <String, String>{
   '内置站源': 'Bundled sources',
   '{0} 已更新至 {1}': '{0} updated to {1}',
   '{0} 更新包下载失败': 'Could not download the update for {0}',
-  '{0} 更新包校验失败，已保留原版本': 'Could not verify the update for {0}. The previous version was kept',
+  '{0} 更新包校验失败，已保留原版本':
+      'Could not verify the update for {0}. The previous version was kept',
   '{0} 模块安装失败，请查看诊断日志': 'Could not install {0}. See the diagnostic log',
   '{0} 暂无兼容的云更新版本': 'No compatible cloud update for {0}',
   '当前构建未配置站源云更新': 'Cloud updates for sources are not configured in this build',

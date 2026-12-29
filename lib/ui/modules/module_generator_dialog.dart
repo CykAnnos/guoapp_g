@@ -136,18 +136,19 @@ class _ModuleGeneratorDialogState extends State<_ModuleGeneratorDialog> {
           '''
 Write a CommonJS JavaScript module (main.js) for guoapp (runs inside Go goja, NOT browser/Node, no fetch/URL/Buffer).
 Global object `host` provides synchronous methods:
-- host.fetch(req), host.fetchText(req)
+- host.fetch(req) -> {status, headers, body, url}
+- host.fetchText(req) -> {body, url}
 - host.parseHtml(html) -> {tag, attrs, text, children}
-- host.resolveUrl(base, ref)
+- host.resolveUrl(base, ref) -> string
 - host.dramaId(sourceId), host.chapterId(sourceId, key)
-- host.finishMedia({url, referer})
+- host.finishMedia({url, referer}) -> media
 
 Export synchronously via module.exports:
 - categories(force) -> [{id, name}]
-- catalogPage(page, category) -> {items: [{id, sourceId, title, cover, episodes, category}], hasMore}
+- catalogPage(page, category) -> {items: [{id, sourceId, title, cover, episodes, category, desc}], hasMore}
 - search(page, query) -> {items, hasMore}
-- detail(sourceId) -> {id, sourceId, title, cover, description, episodes: [{id, number, title, url}]}
-- resolveMedia(task) -> {url, referer}
+- detail(sourceId) -> {drama: {id, sourceId, title, cover, category, desc, episodes}, chapters: [{id, title, currentEpisode, videoUrl, pageUrl, referer}]}
+- resolveMedia(task) -> host.finishMedia({url, referer}) (read URL from task.chapter.videoUrl || task.chapter.pageUrl)
 
 Target site: $siteName (${origin.toString()})
 Sample response snippet:
@@ -548,16 +549,19 @@ Return ONLY raw JavaScript code for main.js with no markdown fences.
 }
 
 String _macCmsTemplate(String apiBase, String origin) =>
-    '''
-const API = ${jsonEncode(apiBase)};
-const ORIGIN = ${jsonEncode(origin)};
-
+    'const API = ${jsonEncode(apiBase)};\n'
+    'const ORIGIN = ${jsonEncode(origin)};\n'
+    r'''
 function getJson(params) {
   const qs = Object.keys(params)
-    .filter(k => params[k] !== undefined && params[k] !== '')
-    .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])))
+    .filter(function (k) { return params[k] !== undefined && params[k] !== ''; })
+    .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])); })
     .join('&');
-  const text = host.fetchText({ url: API + (API.indexOf('?') >= 0 ? '&' : '?') + qs });
+  const res = host.fetchText({
+    url: API + (API.indexOf('?') >= 0 ? '&' : '?') + qs,
+    referer: ORIGIN + '/'
+  });
+  const text = typeof res === 'string' ? res : String((res && res.body) || '');
   return JSON.parse(host.preserveIntegers(text));
 }
 
@@ -569,32 +573,34 @@ function mapDrama(item) {
     title: String(item.vod_name || ''),
     cover: String(item.vod_pic || ''),
     category: String(item.type_name || ''),
-    description: String(item.vod_remarks || item.vod_blurb || ''),
+    desc: String(item.vod_remarks || item.vod_blurb || ''),
     episodes: 0
   };
 }
 
-function parseEpisodes(vod) {
+function parseChapters(vod) {
   const sid = String(vod.vod_id || '');
   const raw = String(vod.vod_play_url || '');
-  const groups = raw.split('\$\$\$');
+  const groups = raw.split('$$$');
   let best = [];
   for (let g = 0; g < groups.length; g++) {
     const parts = groups[g].split('#').filter(Boolean);
     const list = [];
     for (let i = 0; i < parts.length; i++) {
-      const seg = parts[i].split('\$');
+      const seg = parts[i].split('$');
       const title = seg.length > 1 ? seg[0] : ('第' + (i + 1) + '集');
       const url = seg.length > 1 ? seg[1] : seg[0];
       if (!url) continue;
       list.push({
         id: host.chapterId(sid, g + ':' + i),
-        number: i + 1,
+        currentEpisode: i + 1,
         title: title,
-        url: url
+        videoUrl: url,
+        pageUrl: url,
+        referer: ORIGIN + '/'
       });
     }
-    if (list.some(e => /\\.m3u8|\\.mp4/i.test(e.url)) && list.length >= best.length) {
+    if (list.some(function (e) { return /\.m3u8|\.mp4/i.test(e.videoUrl); }) && list.length >= best.length) {
       best = list;
     } else if (best.length === 0 && list.length > 0) {
       best = list;
@@ -607,7 +613,10 @@ module.exports = {
   categories: function () {
     const data = getJson({ ac: 'list', pg: 1 });
     const list = Array.isArray(data.class) ? data.class : [];
-    return list.map(c => ({ id: String(c.type_id), name: String(c.type_name) }));
+    const items = list.map(function (c) {
+      return { id: String(c.type_id), name: String(c.type_name) };
+    });
+    return items.length > 0 ? items : [{ id: 'all', name: '全部' }];
   },
   catalogPage: function (page, category) {
     const params = { ac: 'videolist', pg: page || 1 };
@@ -626,27 +635,36 @@ module.exports = {
   detail: function (sourceId) {
     const data = getJson({ ac: 'detail', ids: sourceId });
     const vod = Array.isArray(data.list) && data.list.length > 0 ? data.list[0] : {};
-    const episodes = parseEpisodes(vod);
+    const chapters = parseChapters(vod);
     return {
-      id: host.dramaId(String(sourceId)),
-      sourceId: String(sourceId),
-      title: String(vod.vod_name || ''),
-      cover: String(vod.vod_pic || ''),
-      category: String(vod.type_name || ''),
-      description: String(vod.vod_content || vod.vod_blurb || '').replace(/<[^>]+>/g, ''),
-      episodes: episodes
+      drama: {
+        id: host.dramaId(String(sourceId)),
+        sourceId: String(sourceId),
+        title: String(vod.vod_name || ''),
+        cover: String(vod.vod_pic || ''),
+        category: String(vod.type_name || ''),
+        desc: String(vod.vod_content || vod.vod_blurb || '').replace(/<[^>]+>/g, '').trim(),
+        episodes: chapters.length
+      },
+      chapters: chapters
     };
   },
   resolveMedia: function (task) {
-    const url = String(task.url || '');
-    return host.finishMedia({ url: url, referer: ORIGIN + '/' });
+    const ch = (task && task.chapter) || {};
+    const url = String(ch.videoUrl || ch.pageUrl || '');
+    if (!url) throw new Error('未找到可播放地址');
+    return host.finishMedia({ url: url, referer: ch.referer || (ORIGIN + '/') });
   }
 };
 ''';
 
 String _genericHtmlTemplate(String origin) =>
-    '''
-const ORIGIN = ${jsonEncode(origin)};
+    'const ORIGIN = ${jsonEncode(origin)};\n'
+    r'''
+function fetchBody(url, referer) {
+  const res = host.fetchText({ url: url, referer: referer || (ORIGIN + '/') });
+  return typeof res === 'string' ? res : String((res && res.body) || '');
+}
 
 function walk(node, visit) {
   if (!node) return;
@@ -655,9 +673,21 @@ function walk(node, visit) {
   for (let i = 0; i < children.length; i++) walk(children[i], visit);
 }
 
+function collectText(node) {
+  if (!node) return '';
+  let out = node.text ? String(node.text) : '';
+  const children = node.children || [];
+  for (let i = 0; i < children.length; i++) {
+    out += collectText(children[i]);
+  }
+  return out;
+}
+
 function findMediaUrl(html) {
-  const m = html.match(/https?:\\\\/\\\\/[^"'\\\\s<>]+\\.(?:m3u8|mp4)(?:\\?[^"'\\\\s<>]*)?/i);
-  return m ? m[0].replace(/\\\\\\//g, '/') : '';
+  const raw = String(html || '');
+  const unescaped = raw.replace(/\\\//g, '/');
+  const m = unescaped.match(/https?:\/\/[^"'\s<>\\]+\.(?:m3u8|mp4)(?:\?[^"'\s<>\\]*)?/i);
+  return m ? m[0] : '';
 }
 
 module.exports = {
@@ -666,7 +696,7 @@ module.exports = {
   },
   catalogPage: function (page) {
     if ((page || 1) > 1) return { items: [], hasMore: false };
-    const html = host.fetchText({ url: ORIGIN });
+    const html = fetchBody(ORIGIN, ORIGIN + '/');
     const root = host.parseHtml(html);
     const items = [];
     const seen = {};
@@ -678,8 +708,9 @@ module.exports = {
       });
       if (!img) return;
       const href = host.resolveUrl(ORIGIN, node.attrs.href);
-      const title = (node.attrs.title || img.alt || node.text || '').trim();
-      const cover = host.resolveUrl(ORIGIN, img['data-original'] || img['data-src'] || img.src || '');
+      const title = (node.attrs.title || img.alt || collectText(node) || '').replace(/\s+/g, ' ').trim();
+      const rawCover = img['data-original'] || img['data-src'] || img.src || '';
+      const cover = rawCover ? host.resolveUrl(ORIGIN, rawCover) : '';
       if (!title || !href || seen[href]) return;
       seen[href] = true;
       items.push({
@@ -697,28 +728,36 @@ module.exports = {
     return { items: [], hasMore: false };
   },
   detail: function (sourceId) {
-    const html = host.fetchText({ url: sourceId });
+    const html = fetchBody(sourceId, ORIGIN + '/');
     const media = findMediaUrl(html);
+    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : String(sourceId);
+    const chapter = {
+      id: host.chapterId(String(sourceId), '1'),
+      currentEpisode: 1,
+      title: '第 1 集',
+      videoUrl: media || String(sourceId),
+      pageUrl: String(sourceId),
+      referer: String(sourceId)
+    };
     return {
-      id: host.dramaId(sourceId),
-      sourceId: sourceId,
-      title: sourceId,
-      episodes: [
-        {
-          id: host.chapterId(sourceId, '1'),
-          number: 1,
-          title: '第 1 集',
-          url: media || sourceId
-        }
-      ]
+      drama: {
+        id: host.dramaId(String(sourceId)),
+        sourceId: String(sourceId),
+        title: title,
+        category: '全部',
+        episodes: 1
+      },
+      chapters: [chapter]
     };
   },
   resolveMedia: function (task) {
-    const url = String(task.url || '');
-    if (/\\.m3u8|\\.mp4/i.test(url)) {
-      return host.finishMedia({ url: url, referer: ORIGIN + '/' });
+    const ch = (task && task.chapter) || {};
+    const url = String(ch.videoUrl || ch.pageUrl || '');
+    if (/\.m3u8|\.mp4/i.test(url)) {
+      return host.finishMedia({ url: url, referer: ch.referer || (ORIGIN + '/') });
     }
-    const html = host.fetchText({ url: url });
+    const html = fetchBody(url, ORIGIN + '/');
     const found = findMediaUrl(html);
     if (!found) throw new Error('未能从播放页自动提取直链，请微调脚本规则');
     return host.finishMedia({ url: found, referer: url });

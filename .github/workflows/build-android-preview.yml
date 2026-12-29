@@ -16,7 +16,8 @@ concurrency:
 env:
   GOPROXY: https://proxy.golang.org,direct
   GOSUMDB: sum.golang.org
-  BUNDLED_MODULES: bundled-modules/extra/duanjuhe,bundled-modules/ikanbot,bundled-modules/hanxiaoquan,bundled-modules/sorani,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/extra/girigirilove
+  PROJECT_URL: https://github.com/CykAnnos/guoapp_g
+  BUNDLED_MODULES: bundled-modules/extra/idj-yaguo,bundled-modules/extra/xgshort,bundled-modules/ikanbot,bundled-modules/hanxiaoquan,bundled-modules/sorani,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/extra/girigirilove
   PYTHONUTF8: '1'
 
 jobs:
@@ -46,7 +47,8 @@ jobs:
           repository: zhao-zg/guoapp-modules
           path: bundled-modules/extra
           sparse-checkout: |
-            duanjuhe
+            idj-yaguo
+            xgshort
             yinhuadm
             girigirilove
       - uses: actions/setup-python@v5
@@ -84,16 +86,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="preview-coloros-motion"
+          version=$(python -c "import re; print(re.search(r'^version:\s*(\S+)', open('pubspec.yaml').read(), re.M).group(1))")
+          tag="app-v${version/+/-}"
           short_sha=$(git rev-parse --short=7 HEAD)
           apk=$(ls dist/android/*.apk | head -n1)
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$apk" --clobber
-            gh release edit "$tag" --target "${GITHUB_REF_NAME}" --notes "ColorOS 流体动效预览构建 (${short_sha})"
+            gh release edit "$tag" --target "${GITHUB_REF_NAME}" --title "Pikachu 影视 ${version}" --notes "Pikachu 影视 ${version} 构建 (${short_sha})"
           else
             gh release create "$tag" "$apk" \
               --target "${GITHUB_REF_NAME}" \
-              --title "ColorOS 流体动效预览版" \
-              --notes "ColorOS 流体动效预览构建 (${short_sha})" \
-              --prerelease
+              --title "Pikachu 影视 ${version}" \
+              --notes "Pikachu 影视 ${version} 构建 (${short_sha})"
           fi

@@ -145,3 +145,52 @@ func TestResolveUpdateDownloadRejectsForeignURL(t *testing.T) {
 		t.Fatalf("expected foreign URL rejection, got: %v", err)
 	}
 }
+
+func TestCheckUpdateFallsBackToGitHubReleases(t *testing.T) {
+	originalProject := nativeProjectURL
+	originalServer := nativeUpdateServer
+	originalAPI := nativeGitHubAPIBase
+	t.Cleanup(func() {
+		nativeProjectURL = originalProject
+		nativeUpdateServer = originalServer
+		nativeGitHubAPIBase = originalAPI
+	})
+	nativeProjectURL = "https://github.com/CykAnnos/guoapp_g"
+	nativeUpdateServer = ""
+
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/repos/CykAnnos/guoapp_g/releases" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[
+			{
+				"tag_name": "app-v1.0.0-121",
+				"name": "Pikachu 影视 1.0.0+121",
+				"html_url": "https://github.com/CykAnnos/guoapp_g/releases/tag/app-v1.0.0-121",
+				"draft": false,
+				"assets": [
+					{
+						"name": "guoapp-1.0.0+121-arm64-v8a.apk",
+						"browser_download_url": "https://github.com/CykAnnos/guoapp_g/releases/download/app-v1.0.0-121/guoapp-1.0.0%2B121-arm64-v8a.apk"
+					}
+				]
+			}
+		]`))
+	}))
+	defer api.Close()
+	nativeGitHubAPIBase = api.URL
+
+	engine := &nativeEngine{downloader: &Downloader{client: api.Client()}}
+	update, err := engine.checkUpdate(context.Background(), "1.0.0+120")
+	if err != nil {
+		t.Fatalf("checkUpdate failed: %v", err)
+	}
+	if !update.Available || update.Version != "1.0.0+121" {
+		t.Fatalf("unexpected update result: %+v", update)
+	}
+	if update.URL != "https://github.com/CykAnnos/guoapp_g/releases/tag/app-v1.0.0-121" {
+		t.Fatalf("unexpected release URL: %q", update.URL)
+	}
+}

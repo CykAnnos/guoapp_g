@@ -131,20 +131,121 @@ func (engine *nativeEngine) postUsage(ctx context.Context, server string, payloa
 	return nil
 }
 
+var nativeGitHubAPIBase = "https://api.github.com"
+
+var nativeReleaseTagVersionPattern = regexp.MustCompile(`v?(\d+\.\d+\.\d+)[+-](\d+)`)
+
+type githubReleaseAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+}
+
+type githubRelease struct {
+	TagName string               `json:"tag_name"`
+	Name    string               `json:"name"`
+	HTMLURL string               `json:"html_url"`
+	Draft   bool                 `json:"draft"`
+	Assets  []githubReleaseAsset `json:"assets"`
+}
+
+func nativeGitHubRepo() (string, string, bool) {
+	parsed, err := url.Parse(strings.TrimSpace(nativeProjectURL))
+	if err != nil || !strings.EqualFold(parsed.Hostname(), "github.com") {
+		return "", "", false
+	}
+	parts := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+		return "", "", false
+	}
+	return parts[0], strings.TrimSuffix(parts[1], ".git"), true
+}
+
+func extractReleaseVersion(release githubRelease) string {
+	candidates := []string{release.TagName, release.Name}
+	for _, asset := range release.Assets {
+		candidates = append(candidates, asset.Name)
+	}
+	for _, candidate := range candidates {
+		if match := nativeReleaseTagVersionPattern.FindStringSubmatch(candidate); match != nil {
+			return match[1] + "+" + match[2]
+		}
+	}
+	return ""
+}
+
+func (engine *nativeEngine) fetchLatestGitHubRelease(ctx context.Context, owner, repo string) (nativeUpdate, error) {
+	endpoint := strings.TrimRight(nativeGitHubAPIBase, "/") + "/repos/" + owner + "/" + repo + "/releases?per_page=10"
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nativeUpdate{}, err
+	}
+	request.Header.Set("Accept", "application/vnd.github+json")
+	request.Header.Set("User-Agent", nativeAppBuildSlug()+"-updater")
+	response, err := engine.downloader.client.Do(request)
+	if err != nil {
+		return nativeUpdate{}, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nativeUpdate{}, fmt.Errorf("检查更新失败：HTTP %d", response.StatusCode)
+	}
+	var releases []githubRelease
+	if err := json.NewDecoder(io.LimitReader(response.Body, 512<<10)).Decode(&releases); err != nil {
+		return nativeUpdate{}, err
+	}
+	bestBuild := -1
+	var best nativeUpdate
+	for _, release := range releases {
+		if release.Draft || release.HTMLURL == "" {
+			continue
+		}
+		version := extractReleaseVersion(release)
+		build, valid := nativeAppBuildNumber(version)
+		if !valid || build <= bestBuild {
+			continue
+		}
+		bestBuild = build
+		downloadURL := ""
+		wantAsset := nativeReleaseAssetName(version, runtime.GOOS, runtime.GOARCH, isPortableWindows())
+		if wantAsset != "" {
+			for _, asset := range release.Assets {
+				if asset.Name == wantAsset && asset.BrowserDownloadURL != "" {
+					downloadURL = asset.BrowserDownloadURL
+					break
+				}
+			}
+		}
+		best = nativeUpdate{
+			Version:     version,
+			URL:         release.HTMLURL,
+			DownloadURL: downloadURL,
+		}
+	}
+	if bestBuild < 0 {
+		return nativeUpdate{}, errors.New("未找到已发布的有效版本")
+	}
+	return best, nil
+}
+
 func (engine *nativeEngine) checkUpdate(ctx context.Context, version string) (nativeUpdate, error) {
 	current, valid := nativeAppBuildNumber(version)
 	if !valid {
 		return nativeUpdate{}, errors.New("应用版本号无效")
 	}
 	servers := nativeUpdateServers()
-	if len(servers) == 0 {
-		return nativeUpdate{}, errors.New("这个安装包没有配置更新服务器，无法检查更新")
-	}
 	var latest nativeUpdate
 	var err error
-	for _, server := range servers {
-		if latest, err = engine.fetchLatest(ctx, server); err == nil || ctx.Err() != nil {
-			break
+	if len(servers) == 0 {
+		owner, repo, ok := nativeGitHubRepo()
+		if !ok {
+			return nativeUpdate{}, errors.New("这个安装包没有配置更新服务器，无法检查更新")
+		}
+		latest, err = engine.fetchLatestGitHubRelease(ctx, owner, repo)
+	} else {
+		for _, server := range servers {
+			if latest, err = engine.fetchLatest(ctx, server); err == nil || ctx.Err() != nil {
+				break
+			}
 		}
 	}
 	if err != nil {
@@ -164,13 +265,16 @@ func (engine *nativeEngine) checkUpdate(ctx context.Context, version string) (na
 	if !strings.HasPrefix(latest.URL, prefix) {
 		return nativeUpdate{}, errors.New("更新服务器返回的发布页不属于本项目，已忽略")
 	}
-	downloadURL := nativeReleaseDownloadURL(
-		latest.Version,
-		latest.URL,
-		runtime.GOOS,
-		runtime.GOARCH,
-		isPortableWindows(),
-	)
+	downloadURL := latest.DownloadURL
+	if downloadURL == "" {
+		downloadURL = nativeReleaseDownloadURL(
+			latest.Version,
+			latest.URL,
+			runtime.GOOS,
+			runtime.GOARCH,
+			isPortableWindows(),
+		)
+	}
 	return nativeUpdate{
 		Available:   true,
 		Version:     latest.Version,
