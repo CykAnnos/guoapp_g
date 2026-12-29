@@ -181,7 +181,11 @@ class _ModulesPageState extends State<ModulesPage>
     });
     try {
       final index = await _repository.moduleIndex();
-      if (mounted) setState(() => _index = index);
+      final filtered = ModuleStore(
+        index.entries.where((entry) => !entry.adult).toList(),
+        warning: index.warning,
+      );
+      if (mounted) setState(() => _index = filtered);
     } catch (failure) {
       if (mounted) setState(() => _indexError = '$failure');
     }

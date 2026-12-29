@@ -9,7 +9,6 @@ import '../../local_store.dart';
 import '../../models.dart';
 import '../app_scope.dart';
 import '../theme/app_theme.dart';
-import '../theme/motion.dart';
 import '../detail/detail_page.dart';
 import '../downloads/downloads_page.dart';
 import '../history/history_page.dart';
@@ -145,17 +144,9 @@ class MinePage extends StatelessWidget {
           child: _userCard(context),
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
       StaggerWave(
         wave: 1,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _AppearanceModeCard(store: store),
-        ),
-      ),
-      const SizedBox(height: 14),
-      StaggerWave(
-        wave: 2,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _entries(context, includeHistory: true),
@@ -724,126 +715,6 @@ class _EmptyHistory extends StatelessWidget {
             style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AppearanceModeCard extends StatelessWidget {
-  const _AppearanceModeCard({required this.store});
-
-  final LocalStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final dark = colors.brightness == Brightness.dark;
-    final current = store.themeMode;
-    const modes = [
-      ('light', '浅色', Icons.light_mode_rounded),
-      ('dark', '深色', Icons.dark_mode_rounded),
-      ('system', '跟随系统', Icons.brightness_auto_rounded),
-    ];
-    return Material(
-      color: colors.surfaceContainer,
-      shape: smoothShape(AppRadius.card),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [
-            Row(
-              spacing: 8,
-              children: [
-                Icon(Icons.contrast_rounded, size: 16, color: colors.primary),
-                Text(
-                  '外观模式',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: ShapeDecoration(
-                color: dark
-                    ? Colors.black.withValues(alpha: 0.28)
-                    : colors.surfaceContainerHighest,
-                shape: smoothShape(14),
-              ),
-              child: Row(
-                spacing: 4,
-                children: [
-                  for (final (value, label, icon) in modes)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          if (current == value) return;
-                          HapticFeedback.selectionClick();
-                          store.setThemeMode(value);
-                        },
-                        child: AnimatedContainer(
-                          duration: Motion.of(context, Motion.medium),
-                          curve: Motion.springFluid,
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: ShapeDecoration(
-                            color: current == value
-                                ? (dark
-                                      ? colors.surfaceContainerHigh
-                                      : Colors.white)
-                                : Colors.transparent,
-                            shape: smoothShape(10),
-                            shadows: current == value
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: dark ? 0.26 : 0.06,
-                                      ),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            spacing: 5,
-                            children: [
-                              Icon(
-                                icon,
-                                size: 15,
-                                color: current == value
-                                    ? colors.primary
-                                    : colors.onSurfaceVariant,
-                              ),
-                              Text(
-                                label,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: current == value
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                  color: current == value
-                                      ? colors.onSurface
-                                      : colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
