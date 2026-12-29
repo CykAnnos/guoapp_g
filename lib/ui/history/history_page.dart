@@ -206,20 +206,28 @@ class _HistoryPageState extends State<HistoryPage> {
     VoidCallback? onPressed, {
     IconData? icon,
     FocusNode? focusNode,
-  }) => FocusRing(
-    child: icon == null
-        ? TextButton(
-            focusNode: focusNode,
-            onPressed: onPressed,
-            child: Text(label),
-          )
-        : TextButton.icon(
-            focusNode: focusNode,
-            onPressed: onPressed,
-            icon: Icon(icon, size: 18),
-            label: Text(label),
-          ),
-  );
+  }) {
+    if (AppScope.of(context).television) {
+      return FocusRing(
+        child: icon == null
+            ? TextButton(
+                focusNode: focusNode,
+                onPressed: onPressed,
+                child: Text(label),
+              )
+            : TextButton.icon(
+                focusNode: focusNode,
+                onPressed: onPressed,
+                icon: Icon(icon, size: 18),
+                label: Text(label),
+              ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: GlassPillButton(label: label, icon: icon, onPressed: onPressed),
+    );
+  }
 
   List<Widget> _browseActions(_View view, {bool icons = true}) => [
     _textButton(
@@ -373,7 +381,7 @@ class _HistoryPageState extends State<HistoryPage> {
             key: ValueKey(selection == null),
             mainAxisSize: MainAxisSize.min,
             children: selection == null
-                ? _browseActions(view, icons: false)
+                ? _browseActions(view)
                 : [_selectAll(view)],
           ),
         ),
@@ -386,7 +394,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 ? PageHeader(
                     key: const ValueKey(false),
                     title: tr('观看记录'),
-                    actions: _browseActions(view, icons: false),
+                    actions: _browseActions(view),
                   )
                 : PageHeader(
                     key: const ValueKey(true),

@@ -4,6 +4,8 @@ import '../../app_language.dart';
 import '../app_scope.dart';
 import '../theme/app_theme.dart';
 import 'bar_button.dart';
+import 'frosted_header.dart';
+import '../explore/source_actions.dart';
 import 'motion/list_motion.dart';
 import 'page_header.dart';
 import 'search_field.dart';
@@ -48,12 +50,23 @@ class SourceBar extends StatelessWidget {
         onPressed: () => onSwitchSource(anchor),
       ),
     );
-    final search = BarButton(
-      appearance: television ? BarAppearance.standard : BarAppearance.accent,
-      icon: Icons.search_rounded,
-      tooltip: hint,
-      onPressed: onOpenSearch,
-    );
+    final search = television
+        ? BarButton(
+            appearance: BarAppearance.standard,
+            icon: Icons.search_rounded,
+            tooltip: hint,
+            onPressed: onOpenSearch,
+          )
+        : Builder(
+            builder: (anchor) => GlassCircleButton(
+              icon: Icons.search_rounded,
+              tooltip: hint,
+              onPressed: () {
+                SearchExpandOrigin.primeFrom(anchor);
+                onOpenSearch();
+              },
+            ),
+          );
     return switch (form) {
       FormFactor.phone || FormFactor.pad => PageHeader(
         title: source,

@@ -30,20 +30,38 @@ class SearchField extends StatelessWidget {
   final TitleMatches? matches;
 
   InputDecoration _decoration(ColorScheme colors) {
+    final dark = colors.brightness == Brightness.dark;
+    final fill = dark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.white.withValues(alpha: 0.82);
+    final rim = (dark ? Colors.white : Colors.black).withValues(
+      alpha: dark ? 0.14 : 0.07,
+    );
     return InputDecoration(
       hintText: hint,
       isDense: true,
       filled: true,
-      fillColor: colors.surfaceContainer,
+      fillColor: fill,
       contentPadding: EdgeInsets.zero,
       prefixIcon: Icon(
         Icons.search_rounded,
-        size: 20,
-        color: colors.onSurfaceVariant,
+        size: 19,
+        color: colors.onSurfaceVariant.withValues(alpha: 0.85),
       ),
-      border: const SmoothInputBorder(borderSide: BorderSide.none),
+      border: SmoothInputBorder(
+        radius: 22,
+        borderSide: BorderSide(color: rim, width: 0.8),
+      ),
+      enabledBorder: SmoothInputBorder(
+        radius: 22,
+        borderSide: BorderSide(color: rim, width: 0.8),
+      ),
       focusedBorder: SmoothInputBorder(
-        borderSide: BorderSide(color: colors.primary, width: 1.5),
+        radius: 22,
+        borderSide: BorderSide(
+          color: colors.primary.withValues(alpha: 0.75),
+          width: 1.4,
+        ),
       ),
     );
   }

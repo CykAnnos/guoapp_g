@@ -293,20 +293,28 @@ class _FollowPageState extends State<FollowPage> {
     VoidCallback? onPressed, {
     IconData? icon,
     FocusNode? focusNode,
-  }) => FocusRing(
-    child: icon == null
-        ? TextButton(
-            focusNode: focusNode,
-            onPressed: onPressed,
-            child: Text(label),
-          )
-        : TextButton.icon(
-            focusNode: focusNode,
-            onPressed: onPressed,
-            icon: Icon(icon, size: 18),
-            label: Text(label),
-          ),
-  );
+  }) {
+    if (AppScope.of(context).television) {
+      return FocusRing(
+        child: icon == null
+            ? TextButton(
+                focusNode: focusNode,
+                onPressed: onPressed,
+                child: Text(label),
+              )
+            : TextButton.icon(
+                focusNode: focusNode,
+                onPressed: onPressed,
+                icon: Icon(icon, size: 18),
+                label: Text(label),
+              ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: GlassPillButton(label: label, icon: icon, onPressed: onPressed),
+    );
+  }
 
   bool _hasRefreshTargets(_View view) => view.source.isEmpty
       ? view.follows.isNotEmpty
@@ -468,10 +476,7 @@ class _FollowPageState extends State<FollowPage> {
           ? PageHeader(
               key: const ValueKey(false),
               title: tr('追剧'),
-              actions: [
-                ?_refreshButtonFor(view, icon: false),
-                _editButtonFor(view, icon: false),
-              ],
+              actions: [?_refreshButtonFor(view), _editButtonFor(view)],
             )
           : PageHeader(
               key: const ValueKey(true),
