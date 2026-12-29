@@ -41,6 +41,7 @@ type nativeUpdate struct {
 	Version     string `json:"version,omitempty"`
 	URL         string `json:"url,omitempty"`
 	DownloadURL string `json:"downloadUrl,omitempty"`
+	Notes       string `json:"notes,omitempty"`
 }
 
 func nativeUpdateServers() []string {
@@ -143,6 +144,7 @@ type githubReleaseAsset struct {
 type githubRelease struct {
 	TagName string               `json:"tag_name"`
 	Name    string               `json:"name"`
+	Body    string               `json:"body"`
 	HTMLURL string               `json:"html_url"`
 	Draft   bool                 `json:"draft"`
 	Assets  []githubReleaseAsset `json:"assets"`
@@ -174,7 +176,31 @@ func extractReleaseVersion(release githubRelease) string {
 }
 
 func (engine *nativeEngine) fetchLatestGitHubRelease(ctx context.Context, owner, repo string) (nativeUpdate, error) {
-	endpoint := strings.TrimRight(nativeGitHubAPIBase, "/") + "/repos/" + owner + "/" + repo + "/releases?per_page=10"
+	direct := strings.TrimRight(nativeGitHubAPIBase, "/") + "/repos/" + owner + "/" + repo + "/releases?per_page=10"
+	endpoints := []string{direct}
+	if strings.HasPrefix(direct, "https://api.github.com/") {
+		for _, mirror := range releaseMirrorPrefixes {
+			endpoints = append(endpoints, strings.TrimRight(mirror, "/")+"/"+direct)
+		}
+	}
+	var lastErr error
+	for _, endpoint := range endpoints {
+		update, err := engine.fetchGitHubReleaseFromEndpoint(ctx, endpoint)
+		if err == nil {
+			return update, nil
+		}
+		lastErr = err
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	if lastErr != nil {
+		return nativeUpdate{}, lastErr
+	}
+	return nativeUpdate{}, errors.New("未找到已发布的有效版本")
+}
+
+func (engine *nativeEngine) fetchGitHubReleaseFromEndpoint(ctx context.Context, endpoint string) (nativeUpdate, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nativeUpdate{}, err
@@ -219,6 +245,7 @@ func (engine *nativeEngine) fetchLatestGitHubRelease(ctx context.Context, owner,
 			Version:     version,
 			URL:         release.HTMLURL,
 			DownloadURL: downloadURL,
+			Notes:       strings.TrimSpace(release.Body),
 		}
 	}
 	if bestBuild < 0 {
@@ -280,6 +307,7 @@ func (engine *nativeEngine) checkUpdate(ctx context.Context, version string) (na
 		Version:     latest.Version,
 		URL:         latest.URL,
 		DownloadURL: downloadURL,
+		Notes:       latest.Notes,
 	}, nil
 }
 

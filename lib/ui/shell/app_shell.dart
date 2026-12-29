@@ -988,44 +988,52 @@ class _PhoneBottomBar extends StatelessWidget {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final reserveDock = !covered && !keyboardOpen;
     final sheet = choiceSheet;
-    final visible = reserveDock && (foreground || sheet != null);
+    final secondary = ModalRoute.of(context)?.secondaryAnimation;
     final playback = DockedPlaybackBar(store: store);
     final bottomInset = keyboardOpen
         ? MediaQuery.paddingOf(context).bottom
         : MediaQuery.viewPaddingOf(context).bottom;
     final dock = dockBuilder(classic ? bottomInset : 0.0);
+    final listenables = <Listenable>[hidden, ?sheet, ?secondary];
     final content = AnimatedBuilder(
-      animation: sheet == null ? hidden : Listenable.merge([hidden, sheet]),
+      animation: listenables.length == 1
+          ? listenables.first
+          : Listenable.merge(listenables),
       child: dock,
       builder: (context, child) {
-        final dockHidden = visible
-            ? lerpDouble(hidden.value, 1, sheet?.value ?? 0)!
-            : 1.0;
+        final routeHide = secondary != null
+            ? Curves.easeOutCubic.transform(secondary.value.clamp(0.0, 1.0))
+            : (foreground || sheet != null ? 0.0 : 1.0);
+        final sheetHidden = lerpDouble(hidden.value, 1, sheet?.value ?? 0)!;
+        final dockHidden = reserveDock ? math.max(sheetHidden, routeHide) : 1.0;
         final active = foreground && sheet == null && dockHidden < 1;
         final shift = reserveDock ? extent * dockHidden : 0.0;
         return Transform.translate(
           offset: Offset(0, shift),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              playback,
-              Align(
-                alignment: Alignment.topCenter,
-                heightFactor: reserveDock ? 1 : 0,
-                child: Transform.translate(
-                  offset: Offset(0, bottomInset * dockHidden),
-                  child: TickerMode(
-                    enabled: dockHidden < 1,
-                    child: ExcludeFocus(
-                      excluding: !active,
-                      child: IgnorePointer(ignoring: !active, child: child),
+          child: Opacity(
+            opacity: (1.0 - routeHide * 0.95).clamp(0.0, 1.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                playback,
+                Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: reserveDock ? 1 : 0,
+                  child: Transform.translate(
+                    offset: Offset(0, bottomInset * dockHidden),
+                    child: TickerMode(
+                      enabled: dockHidden < 1,
+                      child: ExcludeFocus(
+                        excluding: !active,
+                        child: IgnorePointer(ignoring: !active, child: child),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (classic && !reserveDock && bottomInset > 0)
-                SizedBox(height: bottomInset),
-            ],
+                if (classic && !reserveDock && bottomInset > 0)
+                  SizedBox(height: bottomInset),
+              ],
+            ),
           ),
         );
       },

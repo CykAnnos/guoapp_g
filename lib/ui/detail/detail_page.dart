@@ -181,6 +181,7 @@ class _DetailPageState extends State<DetailPage> {
   (String, bool)? _groupPagerIdentity;
   bool _groupDragging = false;
   final _televisionDetail = GlobalKey<TelevisionDetailState>();
+  final _playButtonKey = GlobalKey();
   bool _entered = false;
   bool _preopenScheduled = false;
   Object? _exceedsKey;
@@ -370,7 +371,13 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
-  Future<bool> _play(int index, {bool resume = false}) async {
+  Rect? _rectOfContext(BuildContext? target) {
+    final render = target?.findRenderObject();
+    if (render is! RenderBox || !render.hasSize) return null;
+    return render.localToGlobal(Offset.zero) & render.size;
+  }
+
+  Future<bool> _play(int index, {bool resume = false, Rect? originRect}) async {
     final details = _details!;
     final episode = details.episodes[index];
     if (episode.vip &&
@@ -428,6 +435,7 @@ class _DetailPageState extends State<DetailPage> {
     _watched = handle;
     final route = buildPlaybackRoute<void>(
       context,
+      originRect: originRect,
       builder: (_) => PlaybackPage(store: widget.store, handle: handle),
     );
     final closed = Navigator.of(context, rootNavigator: true).push(route);
@@ -1381,9 +1389,13 @@ class _DetailPageState extends State<DetailPage> {
     return FocusRing(
       radius: AppRadius.control,
       child: FilledButton.icon(
-        key: const ValueKey('detail-play'),
+        key: _playButtonKey,
         onPressed: _ready
-            ? () => _play(details.resumeIndex, resume: true)
+            ? () => _play(
+                details.resumeIndex,
+                resume: true,
+                originRect: _rectOfContext(_playButtonKey.currentContext),
+              )
             : null,
         style: FilledButton.styleFrom(
           minimumSize: Size(0, m.button),
@@ -1630,14 +1642,17 @@ class _DetailPageState extends State<DetailPage> {
     Widget cell(int offset) {
       final index = start + offset;
       final episode = episodes[offset];
-      return _EpisodeCell(
-        key: ValueKey('episode-${episode.number}'),
-        episode: episode,
-        named: named,
-        metrics: m,
-        current: index == current,
-        watched: current != null && index < current,
-        onPressed: () => _play(index),
+      return Builder(
+        builder: (cellContext) => _EpisodeCell(
+          key: ValueKey('episode-${episode.number}'),
+          episode: episode,
+          named: named,
+          metrics: m,
+          current: index == current,
+          watched: current != null && index < current,
+          onPressed: () =>
+              _play(index, originRect: _rectOfContext(cellContext)),
+        ),
       );
     }
 

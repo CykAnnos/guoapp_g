@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import '../../app_language.dart';
 import '../../local_store.dart';
 import '../../models.dart';
+import '../app_scope.dart';
 import '../detail/detail_page.dart';
+import '../downloads/download_picker_page.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import 'cover_image.dart';
@@ -125,12 +127,46 @@ Future<void> quickFollow(
             ),
           ),
         );
+    case _DramaMenuAction.download:
+      final repository = AppScope.of(context).repository;
+      final messenger = ScaffoldMessenger.of(context);
+      if (!repository.supportsDownloads || !store.canDownload) {
+        messenger.showSnackBar(SnackBar(content: Text(tr('当前设备暂不支持下载'))));
+        return;
+      }
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('正在获取剧集列表…'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      try {
+        final detail = await repository.detail(drama);
+        if (!context.mounted) return;
+        messenger.hideCurrentSnackBar();
+        if (detail.episodes.isEmpty) {
+          messenger.showSnackBar(SnackBar(content: Text(tr('暂无可下载剧集'))));
+          return;
+        }
+        await Navigator.of(context, rootNavigator: true).push<void>(
+          MaterialPageRoute(
+            builder: (_) => DownloadPickerPage(store: store, detail: detail),
+          ),
+        );
+      } catch (failure) {
+        if (!context.mounted) return;
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text('获取剧集失败：$failure')));
+      }
     case _DramaMenuAction.openDetail:
       await openDramaDetail(context, store, drama);
   }
 }
 
-enum _DramaMenuAction { toggleFollow, openDetail }
+enum _DramaMenuAction { toggleFollow, download, openDetail }
 
 class _DramaContextMenu extends StatelessWidget {
   const _DramaContextMenu({required this.drama, required this.followed});
@@ -222,6 +258,21 @@ class _DramaContextMenu extends StatelessWidget {
                       onTap: () => Navigator.of(
                         context,
                       ).pop(_DramaMenuAction.toggleFollow),
+                    ),
+                    Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: glassBorder,
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.download_rounded,
+                        color: Color(0xFF10B981),
+                      ),
+                      title: const Text('下载视频'),
+                      onTap: () =>
+                          Navigator.of(context).pop(_DramaMenuAction.download),
                     ),
                     Divider(
                       height: 1,

@@ -10,6 +10,7 @@ import '../core_bridge.dart';
 import '../local_store.dart';
 import 'app_scope.dart';
 import 'modules/module_update_prompt.dart';
+import 'theme/app_theme.dart';
 import 'widgets/focus_ring.dart';
 
 var _backgroundStarted = false;
@@ -129,40 +130,100 @@ Future<_UpdateChoice?> _askUpdate(
   required bool manual,
 }) {
   final hasDirect = update.downloadUrl.isNotEmpty;
+  final notes = update.notes.trim();
   return showDialog<_UpdateChoice>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(tr('发现新版本 {0}', [update.version])),
-      content: Text(
-        manual
-            ? tr('当前版本 {0}。', [current])
-            : tr('当前版本 {0}。选「不再提醒」后可在设置 › 关于中重新打开检查更新。', [current]),
-      ),
-      actions: [
-        for (final (choice, label) in [
-          if (!manual) (_UpdateChoice.mute, tr('不再提醒')),
-          if (!manual) (_UpdateChoice.skip, tr('忽略此版本')),
-          (_UpdateChoice.dismiss, tr('忽略')),
-          if (hasDirect) (_UpdateChoice.download, tr('GitHub 发布页')),
-        ])
-          FocusRing(
-            child: TextButton(
-              onPressed: () => Navigator.pop(dialogContext, choice),
-              child: Text(label),
-            ),
-          ),
-        FocusRing(
-          child: FilledButton(
-            autofocus: true,
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              hasDirect ? _UpdateChoice.mirrorDownload : _UpdateChoice.download,
-            ),
-            child: Text(hasDirect ? tr('加速下载') : tr('更新')),
+    builder: (dialogContext) {
+      final theme = Theme.of(dialogContext);
+      final colors = theme.colorScheme;
+      return AlertDialog(
+        shape: smoothShape(AppRadius.card),
+        title: Row(
+          spacing: 8,
+          children: [
+            Icon(Icons.system_update_rounded, color: colors.primary),
+            Expanded(child: Text(tr('发现新版本 {0}', [update.version]))),
+          ],
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Text(
+                manual
+                    ? tr('当前版本 {0}。', [current])
+                    : tr('当前版本 {0}。选「不再提醒」后可在设置 › 关于中重新打开检查更新。', [current]),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              if (notes.isNotEmpty)
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  padding: const EdgeInsets.all(14),
+                  decoration: ShapeDecoration(
+                    color: colors.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                    shape: smoothShape(14),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        Text(
+                          '更新日志',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          notes,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurface.withValues(alpha: 0.88),
+                            height: 1.55,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
-      ],
-    ),
+        actions: [
+          for (final (choice, label) in [
+            if (!manual) (_UpdateChoice.mute, tr('不再提醒')),
+            if (!manual) (_UpdateChoice.skip, tr('忽略此版本')),
+            (_UpdateChoice.dismiss, tr('稍后')),
+            if (hasDirect) (_UpdateChoice.download, tr('转到 GitHub')),
+          ])
+            FocusRing(
+              child: TextButton(
+                onPressed: () => Navigator.pop(dialogContext, choice),
+                child: Text(label),
+              ),
+            ),
+          FocusRing(
+            child: FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                hasDirect
+                    ? _UpdateChoice.mirrorDownload
+                    : _UpdateChoice.download,
+              ),
+              child: Text(hasDirect ? tr('立即加速下载') : tr('前往更新')),
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
 

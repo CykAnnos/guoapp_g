@@ -68,20 +68,25 @@ class _StorageViewState extends State<StorageView> {
       final external = await getExternalStorageDirectories() ?? [];
       for (final (index, directory) in external.indexed) {
         directories[directory.path] = index == 0
-            ? tr('设备共享存储（应用目录）')
+            ? tr('设备共享存储（默认下载目录）')
             : tr('SD 卡 {0}（应用目录）', [index + 1]);
       }
+      directories['__custom__'] = '自定义文件夹…';
     } else {
       final documents = await getApplicationDocumentsDirectory();
       directories[documents.path] = tr('文件 App 可见目录');
     }
     if (!mounted) return null;
-    return showOptionDialog(
+    final picked = await showOptionDialog(
       context,
       title: tr('选择下载位置'),
       options: directories,
       selected: null,
     );
+    if (picked == '__custom__') {
+      return FilePicker.getDirectoryPath(dialogTitle: tr('选择下载保存位置'));
+    }
+    return picked;
   }
 
   Future<void> _move() async {

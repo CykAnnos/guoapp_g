@@ -44,13 +44,15 @@ PlaybackPageRoute<T> buildPlaybackRoute<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   PlaybackTransitionStyle style = PlaybackTransitionStyle.cinema,
+  Rect? originRect,
 }) {
   final dock = style == PlaybackTransitionStyle.dock;
   return PlaybackPageRoute<T>(
     builder: builder,
     style: style,
-    openDuration: Motion.of(context, Duration(milliseconds: dock ? 380 : 420)),
-    closeDuration: Motion.of(context, Duration(milliseconds: dock ? 280 : 320)),
+    originRect: originRect,
+    openDuration: Motion.of(context, Duration(milliseconds: dock ? 380 : 440)),
+    closeDuration: Motion.of(context, Duration(milliseconds: dock ? 280 : 340)),
   );
 }
 
@@ -60,12 +62,14 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
     required this.openDuration,
     required this.closeDuration,
     this.style = PlaybackTransitionStyle.cinema,
+    this.originRect,
   });
 
   final WidgetBuilder builder;
   final Duration openDuration;
   final Duration closeDuration;
   final PlaybackTransitionStyle style;
+  final Rect? originRect;
 
   double _lastT = 0;
   double _lastOpacity = 0;
@@ -189,6 +193,46 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
         }
 
         final active = !settled;
+        final scrimColor = active && scrimT > 0.002
+            ? Colors.black.withValues(alpha: maxScrim * scrimT)
+            : Colors.transparent;
+
+        if (active && originRect != null) {
+          final size = MediaQuery.sizeOf(context);
+          final fullRect = Offset.zero & size;
+          final clampedT = t.clamp(0.0, 1.04);
+          final rect = Rect.lerp(originRect, fullRect, clampedT)!;
+          final radius = lerpDouble(24.0, 0.0, t.clamp(0.0, 1.0))!;
+          final scale = lerpDouble(0.92, 1.0, t.clamp(0.0, 1.0))!;
+          final originAlign = Alignment(
+            (originRect!.center.dx / size.width) * 2 - 1,
+            (originRect!.center.dy / size.height) * 2 - 1,
+          );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(child: ColoredBox(color: scrimColor)),
+              ExcludeFocus(
+                excluding: closing,
+                child: IgnorePointer(
+                  ignoring: closing,
+                  child: Opacity(
+                    opacity: pageOpacity.clamp(0.0, 1.0),
+                    child: ClipPath(
+                      clipper: _RectRevealClipper(rect: rect, radius: radius),
+                      child: Transform.scale(
+                        scale: scale,
+                        alignment: originAlign,
+                        child: page,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
         final scale = active
             ? lerpDouble(dock ? 0.94 : (closing ? 0.90 : 0.88), 1.0, t)!
             : 1.0;
@@ -197,9 +241,6 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
                   (1.0 - t)
             : 0.0;
         final radius = active ? (dock ? 28.0 : 32.0) * (1.0 - t) : 0.0;
-        final scrimColor = active && scrimT > 0.002
-            ? Colors.black.withValues(alpha: maxScrim * scrimT)
-            : Colors.transparent;
 
         return Stack(
           fit: StackFit.expand,
@@ -231,4 +272,21 @@ class PlaybackPageRoute<T> extends PageRoute<T> {
       },
     );
   }
+}
+
+class _RectRevealClipper extends CustomClipper<Path> {
+  const _RectRevealClipper({required this.rect, required this.radius});
+
+  final Rect rect;
+  final double radius;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius.clamp(0.0, 48.0))),
+    );
+
+  @override
+  bool shouldReclip(_RectRevealClipper oldClipper) =>
+      oldClipper.rect != rect || oldClipper.radius != radius;
 }

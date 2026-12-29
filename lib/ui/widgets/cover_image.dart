@@ -15,6 +15,20 @@ import '../theme/motion.dart';
 const vipGold = Color(0xFFF6C86B);
 const onVipGold = Color(0xFF40300D);
 
+String? _coverLabel(Drama drama) {
+  if (drama.badge.isNotEmpty) return drama.badge;
+  if (drama.episodes > 1) return tr('共 {0} 集', [drama.episodes]);
+  final desc = drama.description.trim();
+  if (desc.isNotEmpty) {
+    final match = RegExp(
+      r'(?:更新至\s*\d+\s*[集话期]|全\s*\d+\s*[集话期]|共\s*\d+\s*[集话期]|已完结|完结|HD|蓝光|4K|正片)',
+      caseSensitive: false,
+    ).firstMatch(desc);
+    if (match != null) return match.group(0);
+  }
+  return null;
+}
+
 class VipBadge extends StatelessWidget {
   const VipBadge({super.key});
 
@@ -77,17 +91,16 @@ class DramaCover extends StatelessWidget {
               ),
             ),
           ),
-        if (details && (drama.badge.isNotEmpty || drama.episodes > 0))
-          Positioned(
-            left: 9,
-            bottom: 9,
-            child: Text(
-              drama.badge.isNotEmpty
-                  ? drama.badge
-                  : tr('共 {0} 集', [drama.episodes]),
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+        if (details)
+          if (_coverLabel(drama) case final label?)
+            Positioned(
+              left: 9,
+              bottom: 9,
+              child: Text(
+                label,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+              ),
             ),
-          ),
         if (details && showScore && drama.score.isNotEmpty)
           Positioned(
             right: 9,
