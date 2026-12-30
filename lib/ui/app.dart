@@ -519,7 +519,10 @@ class _DuanjuAppState extends State<DuanjuApp> with WidgetsBindingObserver {
                             policy: _traversalPolicy,
                             child: FrameRefresh(
                               enabled: store?.frameKeepAlive ?? false,
-                              child: child!,
+                              child: _GoogleSplashOverlay(
+                                ready: store != null,
+                                child: child!,
+                              ),
                             ),
                           ),
                         ),
@@ -552,6 +555,182 @@ class _DuanjuAppState extends State<DuanjuApp> with WidgetsBindingObserver {
   }
 }
 
+class _GoogleSplashContent extends StatelessWidget {
+  const _GoogleSplashContent({this.error, this.onRetry});
+  final String? error;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final bg = dark ? const Color(0xFF101114) : Colors.white;
+    final fg = dark ? Colors.white : const Color(0xFF1F2329);
+    final muted = fg.withValues(alpha: dark ? 0.56 : 0.48);
+
+    return ColoredBox(
+      color: bg,
+      child: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: error == null
+                  ? Image.asset(
+                      'assets/splash_logo.png',
+                      width: 124,
+                      height: 124,
+                      filterQuality: FilterQuality.high,
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 20,
+                        children: [
+                          Image.asset(
+                            'assets/splash_logo.png',
+                            width: 96,
+                            height: 96,
+                            filterQuality: FilterQuality.high,
+                          ),
+                          Text(
+                            error!,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: fg,
+                            ),
+                          ),
+                          if (onRetry != null)
+                            FilledButton(
+                              onPressed: onRetry,
+                              child: Text(tr('重新打开')),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+            if (error == null)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 34),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        '欢 迎',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: fg.withValues(alpha: dark ? 0.82 : 0.72),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 6,
+                        ),
+                      ),
+                      Text(
+                        appName,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: muted,
+                          fontSize: 12.5,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoogleSplashOverlay extends StatefulWidget {
+  const _GoogleSplashOverlay({required this.ready, required this.child});
+  final bool ready;
+  final Widget child;
+
+  @override
+  State<_GoogleSplashOverlay> createState() => _GoogleSplashOverlayState();
+}
+
+class _GoogleSplashOverlayState extends State<_GoogleSplashOverlay>
+    with SingleTickerProviderStateMixin {
+  static var _shownOnce = false;
+  late final bool _enabled =
+      !_shownOnce && WidgetsBinding.instance is WidgetsFlutterBinding;
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+  );
+  Timer? _hold;
+  var _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_enabled) {
+      _done = true;
+      return;
+    }
+    _shownOnce = true;
+    _fade.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _done = true);
+      }
+    });
+    if (widget.ready) _scheduleDismiss();
+  }
+
+  @override
+  void didUpdateWidget(_GoogleSplashOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_enabled && !oldWidget.ready && widget.ready) {
+      _scheduleDismiss();
+    }
+  }
+
+  void _scheduleDismiss() {
+    _hold ??= Timer(const Duration(milliseconds: 680), () {
+      if (mounted) _fade.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return widget.child;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.child,
+        AnimatedBuilder(
+          animation: _fade,
+          builder: (context, splash) {
+            final t = Curves.easeOutCubic.transform(_fade.value);
+            return IgnorePointer(
+              ignoring: t > 0.15,
+              child: Opacity(
+                opacity: (1.0 - t).clamp(0.0, 1.0),
+                child: Transform.scale(scale: 1.0 + 0.04 * t, child: splash),
+              ),
+            );
+          },
+          child: const _GoogleSplashContent(),
+        ),
+      ],
+    );
+  }
+}
+
 class _BootScreen extends StatelessWidget {
   const _BootScreen({this.error, this.onRetry});
   final String? error;
@@ -559,24 +738,6 @@ class _BootScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 24,
-          children: [
-            if (error == null) const CircularProgressIndicator(),
-            Text(
-              error ?? tr('正在打开{0}', [appName]),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (error != null && onRetry != null)
-              FilledButton(onPressed: onRetry, child: Text(tr('重新打开'))),
-          ],
-        ),
-      ),
-    ),
+    body: _GoogleSplashContent(error: error, onRetry: onRetry),
   );
 }
