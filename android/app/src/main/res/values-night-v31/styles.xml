@@ -1,0 +1,16 @@
+<resources>
+    <style name="AppSystemBarTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">#101114</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="LaunchTheme" parent="AppSystemBarTheme">
+        <item name="android:windowSplashScreenBackground">#101114</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_inset</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_branding_dark</item>
+    </style>
+    <style name="NormalTheme" parent="AppSystemBarTheme" />
+</resources>

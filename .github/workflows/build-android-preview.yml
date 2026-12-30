@@ -17,7 +17,7 @@ env:
   GOPROXY: https://proxy.golang.org,direct
   GOSUMDB: sum.golang.org
   PROJECT_URL: https://github.com/CykAnnos/guoapp_g
-  BUNDLED_MODULES: bundled-modules/extra/jinying,bundled-modules/extra/uku,bundled-modules/extra/zy360,bundled-modules/extra/juchangtv,bundled-modules/extra/kankanya,bundled-modules/ikanbot,bundled-modules/hanxiaoquan,bundled-modules/sorani,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/extra/girigirilove
+  BUNDLED_MODULES: bundled-modules/hongguo,bundled-modules/extra/jinying,bundled-modules/extra/uku,bundled-modules/extra/zy360,bundled-modules/extra/juchangtv,bundled-modules/extra/kankanya,bundled-modules/ikanbot,bundled-modules/hanxiaoquan,bundled-modules/sorani,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/extra/girigirilove
   PYTHONUTF8: '1'
 
 jobs:
@@ -26,6 +26,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: CykAnnos/pikachu-hongguo
+          path: bundled-modules/hongguo
       - uses: actions/checkout@v4
         with:
           repository: guoapp-modules/ikanbot

@@ -519,10 +519,7 @@ class _DuanjuAppState extends State<DuanjuApp> with WidgetsBindingObserver {
                             policy: _traversalPolicy,
                             child: FrameRefresh(
                               enabled: store?.frameKeepAlive ?? false,
-                              child: _GoogleSplashOverlay(
-                                ready: store != null,
-                                child: child!,
-                              ),
+                              child: child!,
                             ),
                           ),
                         ),
@@ -643,90 +640,6 @@ class _GoogleSplashContent extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _GoogleSplashOverlay extends StatefulWidget {
-  const _GoogleSplashOverlay({required this.ready, required this.child});
-  final bool ready;
-  final Widget child;
-
-  @override
-  State<_GoogleSplashOverlay> createState() => _GoogleSplashOverlayState();
-}
-
-class _GoogleSplashOverlayState extends State<_GoogleSplashOverlay>
-    with SingleTickerProviderStateMixin {
-  static var _shownOnce = false;
-  late final bool _enabled =
-      !_shownOnce && WidgetsBinding.instance is WidgetsFlutterBinding;
-  late final AnimationController _fade = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 340),
-  );
-  Timer? _hold;
-  var _done = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!_enabled) {
-      _done = true;
-      return;
-    }
-    _shownOnce = true;
-    _fade.addStatusListener((status) {
-      if (status == AnimationStatus.completed && mounted) {
-        setState(() => _done = true);
-      }
-    });
-    if (widget.ready) _scheduleDismiss();
-  }
-
-  @override
-  void didUpdateWidget(_GoogleSplashOverlay oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_enabled && !oldWidget.ready && widget.ready) {
-      _scheduleDismiss();
-    }
-  }
-
-  void _scheduleDismiss() {
-    _hold ??= Timer(const Duration(milliseconds: 680), () {
-      if (mounted) _fade.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _hold?.cancel();
-    _fade.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_done) return widget.child;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        widget.child,
-        AnimatedBuilder(
-          animation: _fade,
-          builder: (context, splash) {
-            final t = Curves.easeOutCubic.transform(_fade.value);
-            return IgnorePointer(
-              ignoring: t > 0.15,
-              child: Opacity(
-                opacity: (1.0 - t).clamp(0.0, 1.0),
-                child: Transform.scale(scale: 1.0 + 0.04 * t, child: splash),
-              ),
-            );
-          },
-          child: const _GoogleSplashContent(),
-        ),
-      ],
     );
   }
 }
