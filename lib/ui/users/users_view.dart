@@ -13,6 +13,7 @@ import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../widgets/desktop_page_header.dart';
 import '../widgets/focus_ring.dart';
+import '../widgets/frosted_header.dart';
 import '../widgets/group_card.dart';
 import '../widgets/motion/list_motion.dart';
 import '../widgets/motion/motion_widgets.dart';
@@ -59,25 +60,33 @@ class UsersPage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (AppScope.formFactorOf(context) != FormFactor.window) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('用户'))),
-        body: StaggerScope(
-          maxWave: 4,
-          offsetY: 16,
-          child: ListView(
-            dragStartBehavior: AppScope.dragStartOf(context),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              UsersView(
-                store: store,
-                open: (title, body) => openPage<void>(
-                  context,
-                  (context) => Scaffold(
-                    appBar: AppBar(title: Text(title)),
-                    body: body(context),
+        extendBodyBehindAppBar: true,
+        appBar: LiquidGlassAppBar(title: Text(tr('用户'))),
+        body: LiquidGlassBackdrop(
+          child: StaggerScope(
+            maxWave: 4,
+            offsetY: 16,
+            child: ListView(
+              dragStartBehavior: AppScope.dragStartOf(context),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+                16,
+                24,
+              ),
+              children: [
+                UsersView(
+                  store: store,
+                  open: (title, body) => openPage<void>(
+                    context,
+                    (context) => Scaffold(
+                      appBar: LiquidGlassAppBar(title: Text(title)),
+                      body: LiquidGlassBackdrop(child: body(context)),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );

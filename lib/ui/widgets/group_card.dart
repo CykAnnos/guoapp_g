@@ -28,10 +28,10 @@ class GroupCard extends StatelessWidget {
             .72,
           )!.withValues(alpha: 0.78);
     final side = BorderSide(
-      color: (dark ? Colors.white : Colors.black).withValues(
-        alpha: dark ? 0.09 : 0.05,
+      color: (dark ? Colors.white : Colors.white).withValues(
+        alpha: dark ? 0.13 : 0.72,
       ),
-      width: 0.8,
+      width: 0.85,
     );
     final radius = desktop ? AppRadius.control : AppRadius.card;
     final gradient = LinearGradient(
@@ -39,12 +39,12 @@ class GroupCard extends StatelessWidget {
       end: Alignment.bottomRight,
       colors: dark
           ? [
-              cardColor.withValues(alpha: 0.90),
-              cardColor.withValues(alpha: 0.78),
+              cardColor.withValues(alpha: 0.74),
+              cardColor.withValues(alpha: 0.60),
             ]
           : [
-              Colors.white.withValues(alpha: 0.94),
-              cardColor.withValues(alpha: 0.88),
+              Colors.white.withValues(alpha: 0.82),
+              cardColor.withValues(alpha: 0.72),
             ],
     );
     return DecoratedBox(
@@ -52,6 +52,13 @@ class GroupCard extends StatelessWidget {
         gradient: localTheme?.color == null ? gradient : null,
         color: localTheme?.color,
         shape: localTheme?.shape ?? smoothShape(radius, side: side),
+        shadows: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.20 : 0.045),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Material(
         type: MaterialType.transparency,

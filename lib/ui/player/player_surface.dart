@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -19,6 +20,7 @@ import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../widgets/choice_panel.dart';
 import '../widgets/contained_slider.dart';
+import '../widgets/cover_image.dart';
 import '../widgets/motion/motion_widgets.dart';
 import 'cast_page.dart';
 import 'danmaku_overlay.dart';
@@ -1738,22 +1740,91 @@ class PlaybackLoading extends StatelessWidget {
   final PlaybackSession session;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Colors.black.withValues(alpha: .78),
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 16),
-          Text(
-            session.loadingMessage,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+  Widget build(BuildContext context) {
+    final drama = session.detail.drama;
+    final hasCover = drama.cover.isNotEmpty;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (hasCover)
+          ClipRect(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              child: Transform.scale(
+                scale: 1.14,
+                child: CoverImage(
+                  drama: drama,
+                  repository: session.repository,
+                  placeholder: const ColoredBox(color: Color(0xFF14161D)),
+                  decodeWidth: 240,
+                ),
+              ),
+            ),
+          )
+        else
+          const ColoredBox(color: Color(0xFF14161D)),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.center,
+              radius: 1.05,
+              colors: [
+                Colors.black.withValues(alpha: hasCover ? 0.34 : 0.48),
+                Colors.black.withValues(alpha: hasCover ? 0.64 : 0.80),
+              ],
+            ),
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+        Center(
+          child: ClipRSuperellipse(
+            borderRadius: BorderRadius.circular(22),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
+                decoration: ShapeDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.24),
+                      width: 0.8,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 10,
+                  children: [
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      session.loadingMessage,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class PlaybackFailure extends StatelessWidget {

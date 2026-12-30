@@ -277,3 +277,119 @@ class _GlassPillButtonState extends State<GlassPillButton> {
     );
   }
 }
+
+/// Drop-in `flexibleSpace` that renders a live liquid-glass Gaussian blur
+/// surface behind any [AppBar].
+class FrostedAppBarBackground extends StatelessWidget {
+  const FrostedAppBarBackground({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final contrast = MediaQuery.highContrastOf(context);
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    if (contrast) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(bottom: BorderSide(color: colors.onSurface, width: 1)),
+        ),
+      );
+    }
+    final active = TickerMode.valuesOf(context).enabled;
+    final base = dark ? const Color(0xFF141720) : const Color(0xFFFAFBFD);
+    final rimColor = (dark ? Colors.white : Colors.black).withValues(
+      alpha: dark ? 0.10 : 0.06,
+    );
+    return ClipRect(
+      child: BackdropFilter(
+        enabled: active,
+        filter: ui.ImageFilter.blur(
+          sigmaX: 28,
+          sigmaY: 28,
+          tileMode: ui.TileMode.clamp,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                base.withValues(alpha: dark ? 0.72 : 0.78),
+                base.withValues(alpha: dark ? 0.56 : 0.64),
+              ],
+            ),
+            border: Border(bottom: BorderSide(color: rimColor, width: 0.6)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A liquid-glass [AppBar] with live Gaussian blur background.
+class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const LiquidGlassAppBar({
+    super.key,
+    this.leading,
+    this.title,
+    this.actions,
+    this.bottom,
+    this.centerTitle,
+  });
+
+  final Widget? leading;
+  final Widget? title;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? bottom;
+  final bool? centerTitle;
+
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    leading: leading,
+    title: title,
+    actions: actions,
+    bottom: bottom,
+    centerTitle: centerTitle,
+    backgroundColor: Colors.transparent,
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
+    scrolledUnderElevation: 0,
+    flexibleSpace: const FrostedAppBarBackground(),
+  );
+}
+
+/// Subtle ambient theme-tinted radial glow placed behind settings and tool
+/// pages so translucent glass cards and frosted app bars have authentic depth
+/// while keeping 120Hz scrolling effortless.
+class LiquidGlassBackdrop extends StatelessWidget {
+  const LiquidGlassBackdrop({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    if (dark && colors.surface == Colors.black) return child;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        gradient: RadialGradient(
+          center: const Alignment(-0.85, -0.9),
+          radius: 1.35,
+          colors: [
+            colors.primary.withValues(alpha: dark ? 0.11 : 0.08),
+            colors.secondary.withValues(alpha: dark ? 0.05 : 0.04),
+            colors.surface,
+          ],
+          stops: const [0.0, 0.45, 1.0],
+        ),
+      ),
+      child: child,
+    );
+  }
+}

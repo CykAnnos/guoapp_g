@@ -14,6 +14,7 @@ import '../../picture_in_picture.dart';
 import '../../playback_session.dart';
 import '../../wide_window.dart';
 import '../app_scope.dart';
+import '../theme/motion.dart';
 import 'audio_player_page.dart';
 import 'landscape_player_page.dart';
 import 'mini_player.dart';
@@ -51,8 +52,24 @@ class _PlaybackPageState extends State<PlaybackPage> {
 
   PlaybackSession get _session => widget.handle.session;
 
-  bool _measure() =>
-      _session.aspectKnown && _session.aspectRatio >= 1 && !_session.audio;
+  bool _likelyPortraitDrama() {
+    final drama = _session.detail.drama;
+    final source = drama.source.toLowerCase();
+    if (source.contains('hongguo') ||
+        source.contains('duanju') ||
+        source.contains('short') ||
+        source.contains('reel')) {
+      return true;
+    }
+    final meta = '${drama.category} ${drama.tags.join(' ')} ${drama.title}';
+    return meta.contains('短剧') || meta.contains('竖屏');
+  }
+
+  bool _measure() {
+    if (_session.audio) return false;
+    if (_session.aspectKnown) return _session.aspectRatio >= 1;
+    return !_likelyPortraitDrama();
+  }
 
   bool get _television =>
       AppScope.formFactorOf(context) == FormFactor.television;
@@ -416,7 +433,17 @@ class _PlaybackPageState extends State<PlaybackPage> {
               data: _media!,
               child: Builder(
                 builder: (context) {
-                  if (!desktopPlatform) return _page(context);
+                  if (!desktopPlatform) {
+                    return AnimatedSwitcher(
+                      duration: Motion.of(context, Motion.medium),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: KeyedSubtree(
+                        key: ValueKey((_wideVideo, _audio)),
+                        child: _page(context),
+                      ),
+                    );
+                  }
                   if (!_pip.window) _pageBeforeMini = _page(context);
                   return _pageBeforeMini ??= _page(context);
                 },

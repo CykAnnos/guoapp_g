@@ -20,6 +20,7 @@ import '../widgets/desktop_page_header.dart';
 import '../widgets/drama_grid.dart';
 import '../widgets/drama_tile.dart';
 import '../widgets/focus_ring.dart';
+import '../widgets/frosted_header.dart';
 import '../widgets/motion/list_motion.dart';
 import '../widgets/motion/motion_widgets.dart';
 import '../widgets/status_view.dart';
@@ -504,14 +505,14 @@ class _DownloadsPageState extends State<DownloadsPage>
     );
     return Scaffold(
       appBar: wide
-          ? AppBar(
+          ? LiquidGlassAppBar(
               leading: _wideLeading(context, view),
               title: _wideTitle(view),
               actions: [?_wideActions(view), const SizedBox(width: 8)],
               bottom: tabs,
             )
           : selection == null
-          ? AppBar(
+          ? LiquidGlassAppBar(
               title: Text(tr('下载')),
               actions: [
                 if (_pendingTab && view.pending.isNotEmpty) ...[
@@ -545,7 +546,7 @@ class _DownloadsPageState extends State<DownloadsPage>
               ],
               bottom: tabs,
             )
-          : AppBar(
+          : LiquidGlassAppBar(
               leading: IconButton(
                 tooltip: tr('退出编辑'),
                 onPressed: () => setState(() => _selection = null),
@@ -554,15 +555,17 @@ class _DownloadsPageState extends State<DownloadsPage>
               title: Text(_selectedTitle(selection)),
               actions: [_selectAll(view), const SizedBox(width: 8)],
             ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _chipsSlot(context, _sourceChips(view, inset: 16, scroll: !wide)),
-            Expanded(child: body),
-          ],
+      body: LiquidGlassBackdrop(
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _chipsSlot(context, _sourceChips(view, inset: 16, scroll: !wide)),
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: wide || selection == null

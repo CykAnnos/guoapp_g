@@ -30,6 +30,7 @@ import '../widgets/desktop_page_header.dart';
 import '../widgets/destructive_confirmation.dart';
 import '../widgets/focus_ring.dart';
 import '../widgets/form_text_field.dart';
+import '../widgets/frosted_header.dart';
 import '../widgets/group_card.dart';
 import '../widgets/motion/list_motion.dart';
 import '../widgets/motion/motion_widgets.dart';
@@ -1131,7 +1132,7 @@ class _ModulesPageState extends State<ModulesPage>
       FormFactor.window => _desktop(),
       FormFactor.television => _television(),
       FormFactor.phone || FormFactor.pad => Scaffold(
-        appBar: AppBar(
+        appBar: LiquidGlassAppBar(
           title: Text(tr('模块')),
           actions: [?_refreshButton(), const SizedBox(width: 8)],
           bottom: PreferredSize(
@@ -1139,7 +1140,7 @@ class _ModulesPageState extends State<ModulesPage>
             child: _tabBar(),
           ),
         ),
-        body: _body(),
+        body: LiquidGlassBackdrop(child: _body()),
       ),
     },
   );

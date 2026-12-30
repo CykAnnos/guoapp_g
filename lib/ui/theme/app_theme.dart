@@ -282,10 +282,18 @@ abstract final class AppTheme {
         shape: smoothShape(AppRadius.card),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: scheme.surfaceContainerLow.withValues(
+          alpha: dark ? 0.88 : 0.92,
+        ),
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          side: BorderSide(
+            color: (dark ? Colors.white : Colors.black).withValues(
+              alpha: dark ? 0.12 : 0.06,
+            ),
+            width: 0.8,
+          ),
         ),
       ),
       dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
@@ -315,9 +323,19 @@ abstract final class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         elevation: AppElevation.dialog,
-        backgroundColor: scheme.surfaceContainer,
+        backgroundColor: scheme.surfaceContainer.withValues(
+          alpha: dark ? 0.90 : 0.94,
+        ),
         surfaceTintColor: Colors.transparent,
-        shape: smoothShape(AppRadius.card),
+        shape: smoothShape(
+          AppRadius.card,
+          side: BorderSide(
+            color: (dark ? Colors.white : Colors.black).withValues(
+              alpha: dark ? 0.14 : 0.06,
+            ),
+            width: 0.8,
+          ),
+        ),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium,
       ),

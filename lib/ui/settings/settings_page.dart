@@ -20,6 +20,7 @@ import '../users/users_view.dart';
 import '../widgets/bar_button.dart';
 import '../widgets/desktop_page_header.dart';
 import '../widgets/focus_ring.dart';
+import '../widgets/frosted_header.dart';
 import '../widgets/group_card.dart';
 import '../widgets/motion/motion_widgets.dart';
 import 'appearance_settings.dart';
@@ -92,16 +93,24 @@ Widget usersPage(BuildContext context, LocalStore store) =>
     : settingsSplit(context)
     ? SettingsPage(store: store, initialGroup: SettingsGroup.users)
     : Scaffold(
-        appBar: AppBar(title: Text(SettingsGroup.users.label)),
-        body: ListView(
-          dragStartBehavior: AppScope.dragStartOf(context),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            UsersView(
-              store: store,
-              open: (title, body) => _openFullPage(context, title, body),
+        extendBodyBehindAppBar: true,
+        appBar: LiquidGlassAppBar(title: Text(SettingsGroup.users.label)),
+        body: LiquidGlassBackdrop(
+          child: ListView(
+            dragStartBehavior: AppScope.dragStartOf(context),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+              16,
+              24,
             ),
-          ],
+            children: [
+              UsersView(
+                store: store,
+                open: (title, body) => _openFullPage(context, title, body),
+              ),
+            ],
+          ),
         ),
       );
 
@@ -139,22 +148,30 @@ class _NetworkSettingsPageState extends State<_NetworkSettingsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(SettingsGroup.network.label)),
-    body: StaggerScope(
-      maxWave: 7,
-      offsetY: 16,
-      followEntrance: false,
-      child: ListView(
-        dragStartBehavior: AppScope.dragStartOf(context),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          SettingsSection(
-            group: SettingsGroup.network,
-            store: widget.store,
-            editor: _editor!,
-            open: (title, body) => _openFullPage(context, title, body),
+    extendBodyBehindAppBar: true,
+    appBar: LiquidGlassAppBar(title: Text(SettingsGroup.network.label)),
+    body: LiquidGlassBackdrop(
+      child: StaggerScope(
+        maxWave: 7,
+        offsetY: 16,
+        followEntrance: false,
+        child: ListView(
+          dragStartBehavior: AppScope.dragStartOf(context),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+            16,
+            24,
           ),
-        ],
+          children: [
+            SettingsSection(
+              group: SettingsGroup.network,
+              store: widget.store,
+              editor: _editor!,
+              open: (title, body) => _openFullPage(context, title, body),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -166,8 +183,8 @@ void _openFullPage(BuildContext context, String title, WidgetBuilder body) =>
       (context) => _settingsTheme(
         context,
         Scaffold(
-          appBar: AppBar(title: Text(title)),
-          body: body(context),
+          appBar: LiquidGlassAppBar(title: Text(title)),
+          body: LiquidGlassBackdrop(child: body(context)),
         ),
       ),
     );
@@ -342,48 +359,56 @@ class _SettingsPageState extends State<SettingsPage> {
     final scope = AppScope.of(context);
     final television = scope.television;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('设置'))),
-      body: ListenableBuilder(
-        listenable: Listenable.merge([widget.store, ?scope.webDavSync]),
-        builder: (context, _) {
-          final tiles = [
-            for (final group in SettingsGroup.values)
-              if (group.visibleFor(television: television))
-                SettingsTile(
-                  icon: group.icon,
-                  title: group.label,
-                  subtitle: _summary(group),
-                  onTap: () => _openGroup(group),
-                ),
-          ];
-          return ListView(
-            dragStartBehavior: AppScope.dragStartOf(context),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              if (AppScope.formFactorOf(context) == FormFactor.pad)
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    const gap = 12.0;
-                    final width = (constraints.maxWidth - gap) / 2;
-                    if (width < 340) return GroupCard(children: tiles);
-                    return Wrap(
-                      spacing: gap,
-                      runSpacing: gap,
-                      children: [
-                        for (final tile in tiles)
-                          SizedBox(
-                            width: width,
-                            child: GroupCard(children: [tile]),
-                          ),
-                      ],
-                    );
-                  },
-                )
-              else
-                GroupCard(children: tiles),
-            ],
-          );
-        },
+      extendBodyBehindAppBar: true,
+      appBar: LiquidGlassAppBar(title: Text(tr('设置'))),
+      body: LiquidGlassBackdrop(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([widget.store, ?scope.webDavSync]),
+          builder: (context, _) {
+            final tiles = [
+              for (final group in SettingsGroup.values)
+                if (group.visibleFor(television: television))
+                  SettingsTile(
+                    icon: group.icon,
+                    title: group.label,
+                    subtitle: _summary(group),
+                    onTap: () => _openGroup(group),
+                  ),
+            ];
+            return ListView(
+              dragStartBehavior: AppScope.dragStartOf(context),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+                16,
+                24,
+              ),
+              children: [
+                if (AppScope.formFactorOf(context) == FormFactor.pad)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 12.0;
+                      final width = (constraints.maxWidth - gap) / 2;
+                      if (width < 340) return GroupCard(children: tiles);
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final tile in tiles)
+                            SizedBox(
+                              width: width,
+                              child: GroupCard(children: [tile]),
+                            ),
+                        ],
+                      );
+                    },
+                  )
+                else
+                  GroupCard(children: tiles),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -393,16 +418,24 @@ class _SettingsPageState extends State<SettingsPage> {
     (context) => _settingsTheme(
       context,
       Scaffold(
-        appBar: AppBar(title: Text(group.label)),
-        body: StaggerScope(
-          maxWave: 7,
-          offsetY: 16,
-          animateInitial: false,
-          followEntrance: false,
-          child: ListView(
-            dragStartBehavior: AppScope.dragStartOf(context),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [_section(group)],
+        extendBodyBehindAppBar: true,
+        appBar: LiquidGlassAppBar(title: Text(group.label)),
+        body: LiquidGlassBackdrop(
+          child: StaggerScope(
+            maxWave: 7,
+            offsetY: 16,
+            animateInitial: false,
+            followEntrance: false,
+            child: ListView(
+              dragStartBehavior: AppScope.dragStartOf(context),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+                16,
+                24,
+              ),
+              children: [_section(group)],
+            ),
           ),
         ),
       ),

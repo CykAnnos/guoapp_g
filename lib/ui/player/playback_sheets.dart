@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -49,7 +50,7 @@ Future<void> showPlayerSheet(
     context: context,
     isScrollControlled: true,
     barrierColor: barrierColor,
-    backgroundColor: theme.colorScheme.surfaceContainerLow,
+    backgroundColor: Colors.transparent,
     sheetAnimationStyle: AnimationStyle(
       duration: Motion.of(context, Motion.long),
       reverseDuration: Motion.of(context, Motion.medium),
@@ -63,23 +64,47 @@ Future<void> showPlayerSheet(
       data: theme,
       child: DefaultTextStyle.merge(
         style: TextStyle(color: theme.colorScheme.onSurface),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 32,
-                height: 4,
-                margin: const EdgeInsets.only(top: 10),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  borderRadius: BorderRadius.circular(2),
+        child: ClipRSuperellipse(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: theme.colorScheme.surfaceContainerLow.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.78 : 0.86,
+                ),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  side: BorderSide(
+                    color: Colors.white.withValues(
+                      alpha: theme.brightness == Brightness.dark ? 0.14 : 0.65,
+                    ),
+                    width: 0.8,
+                  ),
                 ),
               ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 32,
+                      height: 4,
+                      margin: const EdgeInsets.only(top: 10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  Flexible(child: Builder(builder: builder)),
+                ],
+              ),
             ),
-            Flexible(child: Builder(builder: builder)),
-          ],
+          ),
         ),
       ),
     ),
