@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import '../downloads/download_actions.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../widgets/contained_slider.dart';
+import '../widgets/cover_image.dart';
 import '../widgets/follow_button.dart';
 import 'danmaku_overlay.dart';
 import 'episode_grid.dart';
@@ -591,24 +593,39 @@ class _PortraitPlayerPageState extends State<PortraitPlayerPage>
           FadePresence(
             duration: Motion.medium,
             child: waiting
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 16,
-                      children: [
-                        Text(
-                          tr('第 {0} 集', [
-                            session.detail.episodes[index].number,
-                          ]),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (session.detail.drama.cover.isNotEmpty)
+                        ClipRect(
+                          child: ImageFiltered(
+                            imageFilter: ImageFilter.blur(
+                              sigmaX: 28,
+                              sigmaY: 28,
+                            ),
+                            child: Transform.scale(
+                              scale: 1.12,
+                              child: CoverImage(
+                                drama: session.detail.drama,
+                                repository: session.repository,
+                                placeholder: const ColoredBox(
+                                  color: Color(0xFF12141A),
+                                ),
+                                decodeWidth: 240,
+                              ),
+                            ),
                           ),
+                        )
+                      else
+                        const ColoredBox(color: Color(0xFF12141A)),
+                      ColoredBox(
+                        color: Colors.black.withValues(
+                          alpha: session.detail.drama.cover.isNotEmpty
+                              ? 0.44
+                              : 0.65,
                         ),
-                        if (current) const CircularProgressIndicator(),
-                      ],
-                    ),
+                      ),
+                    ],
                   )
                 : null,
           ),

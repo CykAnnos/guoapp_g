@@ -358,6 +358,11 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _phone(BuildContext context) {
     final scope = AppScope.of(context);
     final television = scope.television;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final topPad = MediaQuery.paddingOf(context).top + kToolbarHeight + 10;
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: LiquidGlassAppBar(title: Text(tr('设置'))),
@@ -365,46 +370,177 @@ class _SettingsPageState extends State<SettingsPage> {
         child: ListenableBuilder(
           listenable: Listenable.merge([widget.store, ?scope.webDavSync]),
           builder: (context, _) {
-            final tiles = [
-              for (final group in SettingsGroup.values)
-                if (group.visibleFor(television: television))
-                  SettingsTile(
-                    icon: group.icon,
-                    title: group.label,
-                    subtitle: _summary(group),
-                    onTap: () => _openGroup(group),
+            final store = widget.store;
+            final profile = store.profile;
+            final versionText = scope.version.isEmpty
+                ? ''
+                : 'v${formatDisplayVersion(scope.version)}';
+            final webDavReady = scope.webDavSync?.configured == true;
+            final themeColorSwatch = colors.primary;
+
+            Widget sectionLabel(String label) => Padding(
+              padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
+              child: Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant.withValues(
+                    alpha: dark ? 0.78 : 0.74,
                   ),
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            );
+
+            final bentoGroups = [
+              (
+                group: SettingsGroup.appearance,
+                accent: const Color(0xFFFF3B5C),
+                shortSub: themeModes[store.themeMode] ?? tr('外观'),
+                dotColor: themeColorSwatch,
+              ),
+              (
+                group: SettingsGroup.playback,
+                accent: const Color(0xFF2667FF),
+                shortSub: tr('解码与倍速'),
+                dotColor: null,
+              ),
+              (
+                group: SettingsGroup.download,
+                accent: const Color(0xFF0EA5E9),
+                shortSub: tr('画质与目录'),
+                dotColor: null,
+              ),
+              (
+                group: SettingsGroup.data,
+                accent: const Color(0xFFF59E0B),
+                shortSub: webDavReady ? tr('WebDAV 已连') : tr('云同步与清理'),
+                dotColor: webDavReady ? const Color(0xFF22C55E) : null,
+              ),
             ];
+
+            final mediaGroups = [
+              SettingsGroup.danmaku,
+              if (SettingsGroup.bindings.visibleFor(television: television))
+                SettingsGroup.bindings,
+            ];
+            final connectGroups = [
+              SettingsGroup.network,
+              SettingsGroup.privacy,
+            ];
+
             return ListView(
               dragStartBehavior: AppScope.dragStartOf(context),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
-                16,
-                24,
-              ),
+              padding: EdgeInsets.fromLTRB(16, topPad, 16, 32),
               children: [
-                if (AppScope.formFactorOf(context) == FormFactor.pad)
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      const gap = 12.0;
-                      final width = (constraints.maxWidth - gap) / 2;
-                      if (width < 340) return GroupCard(children: tiles);
-                      return Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
-                        children: [
-                          for (final tile in tiles)
-                            SizedBox(
-                              width: width,
-                              child: GroupCard(children: [tile]),
+                _SettingsProfileHero(
+                  name: profile.name,
+                  subtitle: profile.admin
+                      ? tr('管理员 · 多用户与权限管理')
+                      : tr('点击切换用户或管理权限'),
+                  versionText: versionText,
+                  onTap: () => _openGroup(SettingsGroup.users),
+                ),
+                const SizedBox(height: 14),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const gap = 11.0;
+                    final columns = constraints.maxWidth >= 600 ? 4 : 2;
+                    final tileWidth =
+                        (constraints.maxWidth - gap * (columns - 1)) / columns;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (final item in bentoGroups)
+                          SizedBox(
+                            width: tileWidth,
+                            child: _SettingsBentoTile(
+                              icon: item.group.selectedIcon ?? item.group.icon,
+                              accent: item.accent,
+                              title: item.group.label,
+                              subtitle: item.shortSub,
+                              dotColor: item.dotColor,
+                              onTap: () => _openGroup(item.group),
                             ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                sectionLabel(tr('观影与交互')),
+                GroupCard(
+                  children: [
+                    for (final group in mediaGroups)
+                      SettingsTile(
+                        icon: group.selectedIcon ?? group.icon,
+                        title: group.label,
+                        subtitle: _summary(group),
+                        onTap: () => _openGroup(group),
+                      ),
+                  ],
+                ),
+                sectionLabel(tr('连接与隐私')),
+                GroupCard(
+                  children: [
+                    for (final group in connectGroups)
+                      SettingsTile(
+                        icon: group.selectedIcon ?? group.icon,
+                        title: group.label,
+                        subtitle: _summary(group),
+                        onTap: () => _openGroup(group),
+                      ),
+                  ],
+                ),
+                sectionLabel(tr('系统与关于')),
+                GroupCard(
+                  children: [
+                    SettingsTile(
+                      icon:
+                          SettingsGroup.about.selectedIcon ??
+                          SettingsGroup.about.icon,
+                      title: SettingsGroup.about.label,
+                      subtitle: tr('检查更新、日志与开源许可'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 6,
+                        children: [
+                          if (versionText.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: ShapeDecoration(
+                                color: colors.primary.withValues(
+                                  alpha: dark ? 0.18 : 0.10,
+                                ),
+                                shape: smoothShape(999),
+                              ),
+                              child: Text(
+                                versionText,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: colors.onSurfaceVariant.withValues(
+                              alpha: 0.7,
+                            ),
+                          ),
                         ],
-                      );
-                    },
-                  )
-                else
-                  GroupCard(children: tiles),
+                      ),
+                      onTap: () => _openGroup(SettingsGroup.about),
+                    ),
+                  ],
+                ),
               ],
             );
           },
@@ -2014,6 +2150,344 @@ class _DesktopSettingsNavItemState extends State<_DesktopSettingsNavItem> {
                   ],
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsProfileHero extends StatefulWidget {
+  const _SettingsProfileHero({
+    required this.name,
+    required this.subtitle,
+    required this.versionText,
+    required this.onTap,
+  });
+
+  final String name;
+  final String subtitle;
+  final String versionText;
+  final VoidCallback onTap;
+
+  @override
+  State<_SettingsProfileHero> createState() => _SettingsProfileHeroState();
+}
+
+class _SettingsProfileHeroState extends State<_SettingsProfileHero> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final initial = widget.name.trim().isEmpty
+        ? 'P'
+        : widget.name.trim().characters.first.toUpperCase();
+
+    return AnimatedScale(
+      scale: _pressed ? 0.975 : 1.0,
+      duration: Motion.of(context, Motion.short),
+      curve: Motion.springFluid,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? [
+                      Color.alphaBlend(
+                        colors.primary.withValues(alpha: 0.22),
+                        colors.surfaceContainer.withValues(alpha: 0.78),
+                      ),
+                      colors.surfaceContainer.withValues(alpha: 0.62),
+                    ]
+                  : [
+                      Color.alphaBlend(
+                        colors.primary.withValues(alpha: 0.11),
+                        Colors.white.withValues(alpha: 0.90),
+                      ),
+                      Colors.white.withValues(alpha: 0.76),
+                    ],
+            ),
+            shape: smoothShape(
+              AppRadius.card,
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: dark ? 0.16 : 0.85),
+                width: 0.9,
+              ),
+            ),
+            shadows: [
+              BoxShadow(
+                color: colors.primary.withValues(alpha: dark ? 0.16 : 0.08),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
+            child: Row(
+              spacing: 14,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: ShapeDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.lerp(colors.primary, Colors.white, 0.18)!,
+                        colors.primary,
+                      ],
+                    ),
+                    shape: smoothShape(16),
+                    shadows: [
+                      BoxShadow(
+                        color: colors.primary.withValues(alpha: 0.34),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initial,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      height: 1,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                    children: [
+                      Text(
+                        widget.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                      Text(
+                        widget.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant.withValues(
+                            alpha: dark ? 0.82 : 0.78,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: colors.onSurfaceVariant.withValues(alpha: 0.72),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsBentoTile extends StatefulWidget {
+  const _SettingsBentoTile({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.dotColor,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String subtitle;
+  final Color? dotColor;
+  final VoidCallback onTap;
+
+  @override
+  State<_SettingsBentoTile> createState() => _SettingsBentoTileState();
+}
+
+class _SettingsBentoTileState extends State<_SettingsBentoTile> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final start = Color.lerp(widget.accent, Colors.white, dark ? 0.15 : 0.20)!;
+    final end = Color.lerp(widget.accent, Colors.black, dark ? 0.18 : 0.08)!;
+
+    return AnimatedScale(
+      scale: _pressed ? 0.965 : 1.0,
+      duration: Motion.of(context, Motion.short),
+      curve: Motion.springFluid,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? [
+                      Color.alphaBlend(
+                        widget.accent.withValues(alpha: 0.14),
+                        colors.surfaceContainer.withValues(alpha: 0.76),
+                      ),
+                      colors.surfaceContainer.withValues(alpha: 0.58),
+                    ]
+                  : [
+                      Color.alphaBlend(
+                        widget.accent.withValues(alpha: 0.07),
+                        Colors.white.withValues(alpha: 0.88),
+                      ),
+                      Colors.white.withValues(alpha: 0.74),
+                    ],
+            ),
+            shape: smoothShape(
+              22,
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: dark ? 0.14 : 0.80),
+                width: 0.85,
+              ),
+            ),
+            shadows: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? 0.20 : 0.045),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(15, 14, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: ShapeDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [start, end],
+                        ),
+                        shape: smoothShape(
+                          12,
+                          side: BorderSide(
+                            color: Colors.white.withValues(
+                              alpha: dark ? 0.20 : 0.36,
+                            ),
+                            width: 0.7,
+                          ),
+                        ),
+                        shadows: [
+                          BoxShadow(
+                            color: widget.accent.withValues(
+                              alpha: dark ? 0.32 : 0.26,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Icon(widget.icon, size: 20, color: Colors.white),
+                    ),
+                    const Spacer(),
+                    if (widget.dotColor case final dot?)
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: dot,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(
+                              alpha: dark ? 0.45 : 0.9,
+                            ),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: dot.withValues(alpha: 0.45),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: colors.onSurfaceVariant.withValues(alpha: 0.55),
+                      ),
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      widget.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant.withValues(
+                          alpha: dark ? 0.78 : 0.74,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),

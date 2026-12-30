@@ -75,7 +75,23 @@ class GroupCard extends StatelessWidget {
               alpha: dark ? 0.82 : 0.78,
             ),
           ),
-          child: Column(children: children),
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 0.6,
+                    thickness: 0.6,
+                    indent: desktop ? 64 : 60,
+                    endIndent: 16,
+                    color: (dark ? Colors.white : Colors.black).withValues(
+                      alpha: dark ? 0.08 : 0.06,
+                    ),
+                  ),
+                children[i],
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -125,15 +141,33 @@ Widget _tileIconBadge(
 }) {
   final dark = colors.brightness == Brightness.dark;
   final accent = _badgeAccent(icon, colors);
-  final fg = dark ? Color.lerp(accent, Colors.white, 0.25)! : accent;
+  final start = Color.lerp(accent, Colors.white, dark ? 0.14 : 0.18)!;
+  final end = Color.lerp(accent, Colors.black, dark ? 0.16 : 0.08)!;
   return Container(
     width: size,
     height: size,
     decoration: ShapeDecoration(
-      color: accent.withValues(alpha: dark ? 0.18 : 0.11),
-      shape: smoothShape(radius),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [start, end],
+      ),
+      shape: smoothShape(
+        radius,
+        side: BorderSide(
+          color: Colors.white.withValues(alpha: dark ? 0.18 : 0.35),
+          width: 0.7,
+        ),
+      ),
+      shadows: [
+        BoxShadow(
+          color: accent.withValues(alpha: dark ? 0.30 : 0.26),
+          blurRadius: 10,
+          offset: const Offset(0, 3),
+        ),
+      ],
     ),
-    child: Icon(icon, size: iconSize, color: fg),
+    child: Icon(icon, size: iconSize, color: Colors.white),
   );
 }
 
