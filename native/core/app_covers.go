@@ -84,8 +84,8 @@ func newNativeCoverCache(directory string, downloader *Downloader) *nativeCoverC
 		directory: filepath.Join(directory, "covers-v1"), downloader: downloader,
 		entries: map[string]nativeCoverEntry{}, pending: map[string]*nativeCoverCall{},
 		memory: map[string]nativeMemoryCover{}, memoryPending: map[string]*nativeMemoryCoverCall{},
-		slots: make(chan struct{}, 8), limit: nativeCoverCacheBytes,
-		repairSlots: make(chan struct{}, 2), repairs: map[string]*nativeCoverRepair{},
+		slots: make(chan struct{}, 24), limit: nativeCoverCacheBytes,
+		repairSlots: make(chan struct{}, 6), repairs: map[string]*nativeCoverRepair{},
 	}
 }
 
@@ -667,7 +667,7 @@ func (cache *nativeCoverCache) writeCoverFile(filePath string, data []byte) erro
 }
 
 func (cache *nativeCoverCache) fetch(key, source string, drama LibraryDrama, referer, fallback string, call *nativeCoverCall) {
-	ctx, cancel := context.WithTimeout(withProxySource(context.Background(), source), 25*time.Second)
+	ctx, cancel := context.WithTimeout(withProxySource(context.Background(), source), 16*time.Second)
 	defer cancel()
 	var data []byte
 	var err error
@@ -726,12 +726,58 @@ func (cache *nativeCoverCache) fetch(key, source string, drama LibraryDrama, ref
 }
 
 func (cache *nativeCoverCache) download(ctx context.Context, source, address, referer string) ([]byte, error) {
-	request, err := http.NewRequestWithContext(context.WithValue(ctx, nativeCoverNetworkKey{}, true), http.MethodGet, address, nil)
-	if err != nil {
+	data, status, err := cache.downloadOnce(ctx, source, address, referer)
+	if err == nil {
+		return data, nil
+	}
+	// Anti-hotlink fallback: many Mainland CDNs (Douban, Weibo, ByteImg, OSS, COS)
+	// reject foreign site Referers with 403/401/406. Retry without Referer, then
+	// with the image host's own origin.
+	if status == http.StatusForbidden || status == http.StatusUnauthorized || status == http.StatusNotAcceptable {
+		if referer != "" {
+			if data2, _, err2 := cache.downloadOnce(ctx, source, address, ""); err2 == nil {
+				return data2, nil
+			} else if err2 != nil {
+				err = err2
+			}
+		}
+		if parsed, parseErr := url.Parse(address); parseErr == nil && parsed.Host != "" {
+			originRef := parsed.Scheme + "://" + parsed.Host + "/"
+			if originRef != referer {
+				if data3, _, err3 := cache.downloadOnce(ctx, source, address, originRef); err3 == nil {
+					return data3, nil
+				}
+			}
+		}
 		return nil, err
 	}
+	// Transient transport/TLS/EOF retry (common on Mainland mobile networks).
+	if status == 0 && ctx.Err() == nil {
+		select {
+		case <-time.After(150 * time.Millisecond):
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		if data2, _, err2 := cache.downloadOnce(ctx, source, address, referer); err2 == nil {
+			return data2, nil
+		} else {
+			return nil, err2
+		}
+	}
+	return nil, err
+}
+
+func (cache *nativeCoverCache) downloadOnce(ctx context.Context, source, address, referer string) ([]byte, int, error) {
+	attemptCtx, cancel := context.WithTimeout(ctx, 9*time.Second)
+	defer cancel()
+	request, err := http.NewRequestWithContext(context.WithValue(attemptCtx, nativeCoverNetworkKey{}, true), http.MethodGet, address, nil)
+	if err != nil {
+		return nil, 0, err
+	}
 	request.Header.Set("User-Agent", UserAgent)
-	request.Header.Set("Referer", referer)
+	if referer != "" {
+		request.Header.Set("Referer", referer)
+	}
 	request.Header.Set("Accept", "image/webp,image/jpeg,image/png,image/gif,*/*;q=0.5")
 	request.Header.Set("Sec-Fetch-Mode", "no-cors")
 	request.Header.Set("Sec-Fetch-Dest", "image")
@@ -740,40 +786,43 @@ func (cache *nativeCoverCache) download(ctx context.Context, source, address, re
 		if len(via) >= 5 || !ValidNativeCoverURL(request.URL) {
 			return errors.New("海报重定向地址无效")
 		}
-		request.Header.Set("Referer", referer)
+		if referer != "" {
+			request.Header.Set("Referer", referer)
+		}
 		return nil
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		if shouldResetOnTransportError(ctx, err) {
+		if shouldResetOnTransportError(attemptCtx, err) {
 			cache.downloader.resetClientConnections(cache.downloader.client)
 		}
-		return nil, err
+		return nil, 0, err
 	}
 	if response.StatusCode != http.StatusOK {
+		status := response.StatusCode
 		response.Body.Close()
-		return nil, fmt.Errorf("海报请求失败：HTTP %d", response.StatusCode)
+		return nil, status, fmt.Errorf("海报请求失败：HTTP %d", status)
 	}
 	data, err := readMediaBody(response.Body, response.ContentLength, nativeCoverMaxBytes)
 	response.Body.Close()
 	if errors.Is(err, errBodyTooLarge) {
-		return nil, errors.New("海报文件过大")
+		return nil, http.StatusOK, errors.New("海报文件过大")
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if nativeIsCoverImage(data) {
-		return data, nil
+		return data, http.StatusOK, nil
 	}
-	decrypts, decryptErr := cache.coverDecryptRules(ctx, source, address)
+	decrypts, decryptErr := cache.coverDecryptRules(attemptCtx, source, address)
 	data = nativeDecodeCoverWith(data, decrypts)
 	if !nativeIsCoverImage(data) {
 		if decryptErr != nil {
-			return nil, decryptErr
+			return nil, http.StatusOK, decryptErr
 		}
-		return nil, errors.New("站源未返回有效海报")
+		return nil, http.StatusOK, errors.New("站源未返回有效海报")
 	}
-	return data, nil
+	return data, http.StatusOK, nil
 }
 
 func (cache *nativeCoverCache) coverDecryptRules(ctx context.Context, source, address string) ([]CoverDecrypt, error) {

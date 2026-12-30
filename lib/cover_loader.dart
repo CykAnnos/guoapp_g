@@ -31,8 +31,9 @@ class CoverRequest {
 }
 
 abstract final class CoverLoader {
-  static const _limit = 6;
-  static const _delay = Duration(milliseconds: 150);
+  static const _limit = 16;
+  static const _instantBurst = 12;
+  static const _delay = Duration(milliseconds: 30);
   static final _waiting = <CoverRequest>[];
   static var _running = 0;
   static var _recent = 0;
@@ -43,13 +44,13 @@ abstract final class CoverLoader {
 
   static CoverRequest request(AppRepository repository, Drama drama) {
     final request = CoverRequest._(() => repository.cover(drama));
-    final idle = _recent == 0;
+    final burst = _recent < _instantBurst;
     _recent++;
-    (_recentTimer ??= Timer(const Duration(milliseconds: 200), () {
+    (_recentTimer ??= Timer(const Duration(milliseconds: 180), () {
       _recent = 0;
       _recentTimer = null;
     }));
-    if (idle) {
+    if (burst) {
       _waiting.add(request);
       _drain();
     } else {

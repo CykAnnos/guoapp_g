@@ -81,7 +81,7 @@ func (transport *huangguoBrowserTransport) createClient(proxy string) (browserHT
 		tlsclient.WithTimeoutSeconds(30),
 		tlsclient.WithCookieJar(tlsclient.NewCookieJar()),
 		tlsclient.WithTransportOptions(&tlsclient.TransportOptions{
-			IdleConnTimeout: &idleTimeout, MaxIdleConns: 8, MaxIdleConnsPerHost: 4,
+			IdleConnTimeout: &idleTimeout, MaxIdleConns: 32, MaxIdleConnsPerHost: 16,
 			MaxResponseHeaderBytes: 1 << 20,
 		}),
 	}

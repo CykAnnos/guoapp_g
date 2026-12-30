@@ -296,7 +296,7 @@ func newNativeEngine(directory, cache, downloads string) (*nativeEngine, error) 
 	cfg.cacheDir = cache
 	router := &proxyRouter{}
 	d := &Downloader{cfg: cfg, providerHosts: map[string]string{}, proxyRouter: router,
-		limiter: newRequestLimiter(3, 0), diagnostics: newDiagnosticLog(directory)}
+		limiter: newRequestLimiter(8, 0), diagnostics: newDiagnosticLog(directory)}
 	router.record = d.recordDiagnostic
 	transport := newCoreTransport(router.proxy, cfg.InsecureTLS)
 	cdn := newCDNTransport(transport, newDNSResolver(transport))
