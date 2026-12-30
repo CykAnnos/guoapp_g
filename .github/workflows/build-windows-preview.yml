@@ -1,0 +1,102 @@
+name: Build Windows Preview EXE
+
+on:
+  push:
+    branches:
+      - feat/coloros-motion
+    paths:
+      - '.github/workflows/build-windows-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOPROXY: https://proxy.golang.org,direct
+  GOSUMDB: sum.golang.org
+  PROJECT_URL: https://github.com/CykAnnos/guoapp_g
+  BUNDLED_MODULES: bundled-modules/ikanbot,bundled-modules/extra/juchangtv,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/hongguo
+  PYTHONUTF8: '1'
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/ikanbot
+          path: bundled-modules/ikanbot
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/taiquan
+          path: bundled-modules/taiquan
+      - uses: actions/checkout@v4
+        with:
+          repository: CykAnnos/pikachu-hongguo
+          path: bundled-modules/hongguo
+      - uses: actions/checkout@v4
+        with:
+          repository: zhao-zg/guoapp-modules
+          path: bundled-modules/extra
+          sparse-checkout: |
+            juchangtv
+            yinhuadm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: native/go.mod
+          cache-dependency-path: native/go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Set up MinGW-w64
+        shell: pwsh
+        run: |
+          choco install mingw --no-progress -y
+          $exe = Get-ChildItem -Path 'C:\ProgramData\mingw64', 'C:\ProgramData\chocolatey\lib\mingw' `
+                   -Recurse -Include 'x86_64-w64-mingw32-gcc.exe', 'gcc.exe' -ErrorAction SilentlyContinue |
+                 Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { $exe = (Get-Command x86_64-w64-mingw32-gcc -ErrorAction SilentlyContinue).Source }
+          if (-not $exe) { throw 'MinGW-w64 安装失败，找不到 gcc' }
+          Split-Path $exe | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $exe --version | Select-Object -First 1
+      - name: Set up Inno Setup
+        shell: pwsh
+        run: choco upgrade innosetup --no-progress -y
+      - name: Build Windows installer & portable package
+        run: python scripts/build_windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-exe
+          path: dist/windows/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Attach Windows EXE to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $pubspec = Get-Content pubspec.yaml -Raw
+          $version = [regex]::Match($pubspec, '(?m)^version:\s*(\S+)').Groups[1].Value
+          $tag = "app-v" + ($version -replace '\+', '-')
+          $files = Get-ChildItem -Path dist/windows -File | ForEach-Object { $_.FullName }
+          if (-not $files) { throw 'dist/windows 中未找到产物' }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --clobber
+          } else {
+            gh release create $tag @files `
+              --target "$env:GITHUB_REF_NAME" `
+              --title "Pikachu 影视 $version" `
+              --notes "Pikachu 影视 $version Windows 客户端安装包"
+          }
