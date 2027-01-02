@@ -68,7 +68,7 @@ Future<void> showPlayerSheet(
         child: ClipRSuperellipse(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           child: BackdropFilter(
-            enabled: !AppDevice.ios15NativeMode,
+            enabled: !AppDevice.disableLiquidGlass,
             filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
             child: DecoratedBox(
               decoration: ShapeDecoration(

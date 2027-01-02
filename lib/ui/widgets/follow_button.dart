@@ -93,6 +93,207 @@ Future<void> quickFollow(
         ),
       ),
     );
+  } else if (AppDevice.androidMaterialYouMode) {
+    final followed = store.isFavorite(drama.id);
+    action = await showModalBottomSheet<_DramaMenuAction>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colors = theme.colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  child: Text(
+                    drama.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.info_outline_rounded,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  title: Text(tr('打开详情')),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () =>
+                      Navigator.pop(sheetContext, _DramaMenuAction.openDetail),
+                ),
+                ListTile(
+                  leading: Icon(
+                    followed
+                        ? Icons.bookmark_remove_outlined
+                        : Icons.bookmark_add_outlined,
+                    color: followed ? colors.error : colors.primary,
+                  ),
+                  title: Text(
+                    followed ? tr('取消追剧') : tr('添加到追剧'),
+                    style: followed ? TextStyle(color: colors.error) : null,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () => Navigator.pop(
+                    sheetContext,
+                    _DramaMenuAction.toggleFollow,
+                  ),
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.download_rounded,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  title: Text(tr('下载视频')),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () =>
+                      Navigator.pop(sheetContext, _DramaMenuAction.download),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  } else if (AppDevice.windows11FluentMode) {
+    final followed = store.isFavorite(drama.id);
+    final screenSize = MediaQuery.sizeOf(context);
+    final anchor =
+        origin?.center ?? Offset(screenSize.width / 2, screenSize.height / 2);
+    final left = (anchor.dx - 110).clamp(
+      12.0,
+      (screenSize.width - 232).clamp(12.0, double.infinity),
+    );
+    final top = (anchor.dy - 20).clamp(
+      12.0,
+      (screenSize.height - 190).clamp(12.0, double.infinity),
+    );
+    action = await showGeneralDialog<_DramaMenuAction>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 140),
+      pageBuilder: (dialogContext, _, _) {
+        final dark = Theme.of(dialogContext).brightness == Brightness.dark;
+        final bg = dark ? const Color(0xEE2C2C2C) : const Color(0xF5FCFCFC);
+        final border = dark ? const Color(0xFF454545) : const Color(0xFFDCDCDC);
+        final fg = dark ? Colors.white : const Color(0xFF1A1A1A);
+        Widget item(
+          IconData icon,
+          String label,
+          _DramaMenuAction value, {
+          Color? color,
+        }) => InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: () => Navigator.pop(dialogContext, value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(
+              spacing: 10,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: color ?? fg.withValues(alpha: 0.85),
+                ),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: color ?? fg,
+                      fontWeight: FontWeight.w400,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        return Stack(
+          children: [
+            Positioned(
+              left: left,
+              top: top,
+              width: 220,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Material(
+                    color: bg,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: BorderSide(color: border, width: 1),
+                    ),
+                    elevation: 12,
+                    shadowColor: Colors.black.withValues(
+                      alpha: dark ? 0.45 : 0.16,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          item(
+                            Icons.open_in_new_rounded,
+                            tr('打开详情'),
+                            _DramaMenuAction.openDetail,
+                          ),
+                          item(
+                            followed
+                                ? Icons.bookmark_remove_outlined
+                                : Icons.bookmark_add_outlined,
+                            followed ? tr('取消追剧') : tr('添加到追剧'),
+                            _DramaMenuAction.toggleFollow,
+                            color: followed ? const Color(0xFFE81123) : null,
+                          ),
+                          Divider(
+                            height: 9,
+                            thickness: 1,
+                            color: border.withValues(alpha: 0.65),
+                          ),
+                          item(
+                            Icons.download_rounded,
+                            tr('下载视频'),
+                            _DramaMenuAction.download,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      transitionBuilder: (_, animation, _, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+        child: child,
+      ),
+    );
   } else {
     final screenSize = MediaQuery.sizeOf(context);
     final delta = origin == null || screenSize.isEmpty

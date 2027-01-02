@@ -213,9 +213,11 @@ class _TopGlassToastViewState extends State<_TopGlassToastView>
                     ],
                   ),
                   child: ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(
+                      AppDevice.windows11FluentMode ? 8 : 24,
+                    ),
                     child: BackdropFilter(
-                      enabled: !AppDevice.ios15NativeMode,
+                      enabled: !AppDevice.disableLiquidGlass,
                       filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                       child: Container(
                         padding: const EdgeInsets.symmetric(

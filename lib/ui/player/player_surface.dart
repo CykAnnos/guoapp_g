@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
@@ -1109,6 +1110,20 @@ class PlayerSurfaceState extends State<PlayerSurface> {
             tr('画中画'),
             widget.onMiniWindow,
           ),
+        if (Platform.isWindows && _session.activeMediaUrl != null)
+          _icon(Icons.open_in_new_rounded, tr('在 Windows 媒体播放器中打开'), () {
+            final target = _session.activeMediaUrl;
+            if (target == null) return;
+            _session.pause();
+            unawaited(
+              Process.start('cmd', ['/c', 'start', '', target]).catchError((
+                Object _,
+              ) async {
+                return Process.start('explorer', [target]);
+              }),
+            );
+            widget.onSay(tr('已调用 Windows 媒体播放器'));
+          }),
         if (showCast) _icon(Icons.cast_rounded, tr('投屏'), cast),
         if (more)
           _moreButton([
@@ -1744,11 +1759,11 @@ class PlaybackLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     final drama = session.detail.drama;
     final hasCover = drama.cover.isNotEmpty;
-    final ios15 = AppDevice.ios15NativeMode;
+    final flatMode = AppDevice.disableLiquidGlass;
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (hasCover && !ios15)
+        if (hasCover && !flatMode)
           ClipRect(
             child: ImageFiltered(
               imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
@@ -1772,10 +1787,10 @@ class PlaybackLoading extends StatelessWidget {
               radius: 1.05,
               colors: [
                 Colors.black.withValues(
-                  alpha: hasCover && !ios15 ? 0.34 : 0.48,
+                  alpha: hasCover && !flatMode ? 0.34 : 0.48,
                 ),
                 Colors.black.withValues(
-                  alpha: hasCover && !ios15 ? 0.64 : 0.80,
+                  alpha: hasCover && !flatMode ? 0.64 : 0.80,
                 ),
               ],
             ),
@@ -1785,7 +1800,7 @@ class PlaybackLoading extends StatelessWidget {
           child: ClipRSuperellipse(
             borderRadius: BorderRadius.circular(22),
             child: BackdropFilter(
-              enabled: !ios15,
+              enabled: !flatMode,
               filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
                 padding: const EdgeInsets.symmetric(

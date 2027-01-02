@@ -33,6 +33,8 @@ class NavigationDock extends StatefulWidget {
     DockStyle style = DockStyle.floating,
   }) => AppDevice.ios15NativeMode
       ? 50.0
+      : AppDevice.androidMaterialYouMode
+      ? 72.0
       : style == DockStyle.classic
       ? _classicHeight
       : DockGlass.bleed + _barHeight(context) + _bottomGap;
@@ -377,10 +379,49 @@ class _NavigationDockState extends State<NavigationDock>
     );
   }
 
+  Widget _androidMaterial3Bar(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final media = MediaQuery.of(context);
+    final padding = widget.preview
+        ? EdgeInsets.zero
+        : media.padding.copyWith(top: 0, bottom: widget.bottomInset);
+    return MediaQuery(
+      data: media.copyWith(padding: padding),
+      child: NavigationBar(
+        height: 72,
+        elevation: 0,
+        backgroundColor: colors.surfaceContainer,
+        indicatorColor: colors.secondaryContainer,
+        surfaceTintColor: Colors.transparent,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        selectedIndex: widget.selectedIndex,
+        onDestinationSelected: (index) {
+          HapticFeedback.selectionClick();
+          widget.onSelected(index);
+        },
+        destinations: [
+          for (final destination in widget.destinations)
+            NavigationDestination(
+              key: destination.key,
+              icon: destination.icon,
+              selectedIcon: destination.selectedIcon ?? destination.icon,
+              label: destination.label,
+              tooltip: destination.tooltip,
+              enabled: destination.enabled,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (AppDevice.ios15NativeMode) {
       return _ios15TabBar(context);
+    }
+    if (AppDevice.androidMaterialYouMode) {
+      return _androidMaterial3Bar(context);
     }
     if (widget.preferences.style == DockStyle.classic) {
       return _classicBar(context);

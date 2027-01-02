@@ -14,6 +14,80 @@ class GroupCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final desktop = AppScope.formFactorOf(context) == FormFactor.window;
     final dark = colors.brightness == Brightness.dark;
+    if (AppDevice.androidMaterialYouMode && !desktop) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: colors.outlineVariant.withValues(alpha: dark ? 0.35 : 0.55),
+            width: 0.8,
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: ListTileTheme.merge(
+            titleTextStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w500,
+              fontSize: 15.5,
+              color: colors.onSurface,
+            ),
+            subtitleTextStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontSize: 13,
+              color: colors.onSurfaceVariant,
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 0.8,
+                      thickness: 0.8,
+                      indent: 16,
+                      endIndent: 16,
+                      color: colors.outlineVariant.withValues(alpha: 0.4),
+                    ),
+                  children[i],
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    if (AppDevice.windows11FluentMode) {
+      final winCard = dark ? const Color(0xFF2B2B2B) : Colors.white;
+      final winBorder = dark
+          ? const Color(0xFF3A3A3A)
+          : const Color(0xFFE5E5E5);
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: winCard,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: winBorder, width: 1),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(8),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: winBorder.withValues(alpha: 0.75),
+                  ),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     if (AppDevice.ios15NativeMode && !desktop) {
       final ios15Card = dark ? const Color(0xFF1C1C1E) : Colors.white;
       final ios15Sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
@@ -183,6 +257,28 @@ Widget _tileIconBadge(
 }) {
   final dark = colors.brightness == Brightness.dark;
   final accent = _badgeAccent(icon, colors);
+  if (AppDevice.androidMaterialYouMode) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Icon(icon, size: 19, color: colors.onSecondaryContainer),
+    );
+  }
+  if (AppDevice.windows11FluentMode) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: dark ? 0.16 : 0.10),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Icon(icon, size: 18, color: colors.primary),
+    );
+  }
   if (AppDevice.ios15NativeMode) {
     return Container(
       width: 29,

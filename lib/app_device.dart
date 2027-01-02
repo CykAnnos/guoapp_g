@@ -30,6 +30,18 @@ class AppDevice {
   /// crisp, restrained native iOS 15 / Apple TV style UI at locked 60fps.
   static bool ios15NativeMode = false;
 
+  /// Pure Google Material You (Material 3 / Google Docs style) on Android.
+  static bool get androidMaterialYouMode =>
+      defaultTargetPlatform == TargetPlatform.android;
+
+  /// Pure Windows 11 Fluent Design 2 (Mica, 8px corners, Win11 Flyout) on Windows.
+  static bool get windows11FluentMode =>
+      defaultTargetPlatform == TargetPlatform.windows;
+
+  /// True on platforms where heavy Liquid Glass / BackdropFilter should be off.
+  static bool get disableLiquidGlass =>
+      ios15NativeMode || androidMaterialYouMode;
+
   /// True when the iOS device supports hardware 3D Touch (e.g. iPhone 6s).
   static bool has3DTouch = false;
 

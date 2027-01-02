@@ -473,6 +473,16 @@ class PlaybackSession extends ChangeNotifier {
   bool _savedQuietly = false;
   ({String key, bool quiet, Future<void> write})? _pendingProgress;
   PlaybackPlan? _plan;
+
+  /// Current active playback URL (preferring the decrypted local Go proxy URL
+  /// so external players like Windows Media Player can play directly).
+  String? get activeMediaUrl {
+    final plan = _plan;
+    if (plan == null) return null;
+    if (plan.decryptedUrl.isNotEmpty) return plan.decryptedUrl;
+    return plan.url.isNotEmpty ? plan.url : null;
+  }
+
   PlaybackPlan? _standbyPlan;
   StreamSubscription<String>? _standbyErrors;
   ({Duration position, DateTime deadline})? _swapStartup;

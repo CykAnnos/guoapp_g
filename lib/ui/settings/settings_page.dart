@@ -430,7 +430,7 @@ class _SettingsPageState extends State<SettingsPage> {
               SettingsGroup.privacy,
             ];
 
-            if (AppDevice.ios15NativeMode) {
+            if (AppDevice.ios15NativeMode || AppDevice.androidMaterialYouMode) {
               return ListView(
                 dragStartBehavior: AppScope.dragStartOf(context),
                 padding: EdgeInsets.fromLTRB(16, topPad, 16, 32),

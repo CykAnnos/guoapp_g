@@ -31,17 +31,25 @@ class FrostedPageHeader extends StatelessWidget {
     final active = TickerMode.valuesOf(context).enabled;
     final clampedOpacity = opacity.clamp(headerOpacityMin, headerOpacityMax);
 
-    if (contrast || AppDevice.ios15NativeMode) {
-      final ios15Bg = dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB);
-      final ios15Sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+    if (contrast ||
+        AppDevice.ios15NativeMode ||
+        AppDevice.androidMaterialYouMode) {
+      final isM3 = AppDevice.androidMaterialYouMode && !contrast;
+      final bg = contrast
+          ? colors.surface
+          : isM3
+          ? colors.surface
+          : (dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB));
+      final sep = contrast
+          ? colors.onSurface
+          : isM3
+          ? colors.outlineVariant.withValues(alpha: 0.45)
+          : (dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8));
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: contrast ? colors.surface : ios15Bg,
+          color: bg,
           border: Border(
-            bottom: BorderSide(
-              color: contrast ? colors.onSurface : ios15Sep,
-              width: contrast ? 1 : 0.5,
-            ),
+            bottom: BorderSide(color: sep, width: contrast ? 1 : 0.5),
           ),
         ),
         child: Padding(
@@ -118,7 +126,8 @@ class _GlassCircleButtonState extends State<GlassCircleButton> {
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
     final enabled = widget.onPressed != null;
-    if (AppDevice.ios15NativeMode) {
+    if (AppDevice.ios15NativeMode || AppDevice.androidMaterialYouMode) {
+      final isM3 = AppDevice.androidMaterialYouMode;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -135,12 +144,16 @@ class _GlassCircleButtonState extends State<GlassCircleButton> {
           height: widget.size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+            color: isM3
+                ? colors.surfaceContainerHigh
+                : (dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA)),
           ),
           child: Icon(
             widget.icon,
             size: 19,
-            color: dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF),
+            color: isM3
+                ? colors.onSurfaceVariant
+                : (dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF)),
           ),
         ),
       );
@@ -245,9 +258,18 @@ class _GlassPillButtonState extends State<GlassPillButton> {
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
     final enabled = widget.onPressed != null;
-    if (AppDevice.ios15NativeMode) {
-      final tint = dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
-      final pillBg = dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA);
+    if (AppDevice.ios15NativeMode || AppDevice.androidMaterialYouMode) {
+      final isM3 = AppDevice.androidMaterialYouMode;
+      final tint = isM3
+          ? (widget.accent
+                ? colors.onSecondaryContainer
+                : colors.onSurfaceVariant)
+          : (dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF));
+      final pillBg = isM3
+          ? (widget.accent
+                ? colors.secondaryContainer
+                : colors.surfaceContainerHigh)
+          : (dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA));
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -260,13 +282,13 @@ class _GlassPillButtonState extends State<GlassPillButton> {
               }
             : null,
         child: Container(
-          height: 32,
+          height: isM3 ? 34 : 32,
           padding: EdgeInsets.symmetric(
             horizontal: widget.icon != null ? 10 : 12,
           ),
           decoration: BoxDecoration(
             color: pillBg,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(isM3 ? 17 : 16),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -367,17 +389,25 @@ class FrostedAppBarBackground extends StatelessWidget {
     final contrast = MediaQuery.highContrastOf(context);
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
-    if (contrast || AppDevice.ios15NativeMode) {
-      final ios15Bg = dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB);
-      final ios15Sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+    if (contrast ||
+        AppDevice.ios15NativeMode ||
+        AppDevice.androidMaterialYouMode) {
+      final isM3 = AppDevice.androidMaterialYouMode && !contrast;
+      final bg = contrast
+          ? colors.surface
+          : isM3
+          ? colors.surface
+          : (dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB));
+      final sep = contrast
+          ? colors.onSurface
+          : isM3
+          ? colors.outlineVariant.withValues(alpha: 0.45)
+          : (dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8));
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: contrast ? colors.surface : ios15Bg,
+          color: bg,
           border: Border(
-            bottom: BorderSide(
-              color: contrast ? colors.onSurface : ios15Sep,
-              width: contrast ? 1 : 0.5,
-            ),
+            bottom: BorderSide(color: sep, width: contrast ? 1 : 0.5),
           ),
         ),
       );
@@ -489,6 +519,15 @@ class LiquidGlassBackdrop extends StatelessWidget {
     if (AppDevice.ios15NativeMode) {
       return ColoredBox(
         color: dark ? Colors.black : const Color(0xFFF2F2F7),
+        child: child,
+      );
+    }
+    if (AppDevice.androidMaterialYouMode) {
+      return ColoredBox(color: colors.surface, child: child);
+    }
+    if (AppDevice.windows11FluentMode) {
+      return ColoredBox(
+        color: dark ? const Color(0xFF202020) : const Color(0xFFF3F3F3),
         child: child,
       );
     }
