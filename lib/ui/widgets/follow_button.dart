@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../local_store.dart';
 import '../../models.dart';
@@ -83,6 +84,7 @@ Future<void> quickFollow(
       )!;
       final scale = lerpDouble(0.56, 1.0, t)!;
       return BackdropFilter(
+        enabled: !AppDevice.ios15NativeMode,
         filter: ImageFilter.blur(sigmaX: 16 * opacity, sigmaY: 16 * opacity),
         child: Opacity(
           opacity: opacity,

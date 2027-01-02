@@ -32,8 +32,16 @@ class CoverRequest {
 }
 
 abstract final class CoverLoader {
-  static int get _limit => AppDevice.legacyIosMode ? 8 : 16;
-  static int get _instantBurst => AppDevice.legacyIosMode ? 6 : 12;
+  static int get _limit => AppDevice.ios15NativeMode
+      ? 6
+      : AppDevice.legacyIosMode
+      ? 8
+      : 16;
+  static int get _instantBurst => AppDevice.ios15NativeMode
+      ? 4
+      : AppDevice.legacyIosMode
+      ? 6
+      : 12;
   static const _delay = Duration(milliseconds: 30);
   static final _waiting = <CoverRequest>[];
   static var _running = 0;

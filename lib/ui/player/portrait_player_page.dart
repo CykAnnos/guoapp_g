@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../desktop_player_bindings.dart';
 import '../../local_store.dart';
@@ -596,7 +597,8 @@ class _PortraitPlayerPageState extends State<PortraitPlayerPage>
                 ? Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (session.detail.drama.cover.isNotEmpty)
+                      if (session.detail.drama.cover.isNotEmpty &&
+                          !AppDevice.ios15NativeMode)
                         ClipRect(
                           child: ImageFiltered(
                             imageFilter: ImageFilter.blur(

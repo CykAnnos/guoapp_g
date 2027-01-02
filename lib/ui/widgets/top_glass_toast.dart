@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../../app_device.dart';
 import '../theme/motion.dart';
 
 _ActiveTopToast? _activeTopToast;
@@ -214,6 +215,7 @@ class _TopGlassToastViewState extends State<_TopGlassToastView>
                   child: ClipRSuperellipse(
                     borderRadius: BorderRadius.circular(24),
                     child: BackdropFilter(
+                      enabled: !AppDevice.ios15NativeMode,
                       filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                       child: Container(
                         padding: const EdgeInsets.symmetric(

@@ -559,6 +559,7 @@ class _LandscapePlayerPageState extends State<LandscapePlayerPage>
                     child: ClipRSuperellipse(
                       borderRadius: BorderRadius.circular(20),
                       child: BackdropFilter(
+                        enabled: !AppDevice.ios15NativeMode,
                         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                         child: Container(
                           padding: const EdgeInsets.symmetric(

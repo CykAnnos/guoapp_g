@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -80,11 +81,18 @@ func (cache *nativeCoverCache) coverPath(key string, heic bool) string {
 }
 
 func newNativeCoverCache(directory string, downloader *Downloader) *nativeCoverCache {
+	limit := int64(nativeCoverCacheBytes)
+	slots := 24
+	if runtime.GOOS == "ios" {
+		// Keep disk cache & worker concurrency lean for 16GB / 2GB iOS devices (e.g. iPhone 6s).
+		limit = 80 << 20
+		slots = 10
+	}
 	return &nativeCoverCache{
 		directory: filepath.Join(directory, "covers-v1"), downloader: downloader,
 		entries: map[string]nativeCoverEntry{}, pending: map[string]*nativeCoverCall{},
 		memory: map[string]nativeMemoryCover{}, memoryPending: map[string]*nativeMemoryCoverCall{},
-		slots: make(chan struct{}, 24), limit: nativeCoverCacheBytes,
+		slots: make(chan struct{}, slots), limit: limit,
 		repairSlots: make(chan struct{}, 6), repairs: map[string]*nativeCoverRepair{},
 	}
 }

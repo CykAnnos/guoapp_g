@@ -21,9 +21,14 @@ class AppDevice {
   static final windowsDisableAnimations = ValueNotifier(false);
   static int _animationRevision = 0;
 
-  /// True on legacy low-RAM / dual-core iOS devices (e.g. iPhone 6s / SE 1st
-  /// with 2GB RAM & A9 GPU) or when iOS Low Power Mode is active.
+  /// True on legacy low-RAM / dual-core iOS devices (e.g. iPhone 6s 2+16GB
+  /// with A9 GPU) or when iOS Low Power Mode is active.
   static bool legacyIosMode = false;
+
+  /// True on iOS 15.x (e.g. iPhone 6s iOS 15.8.4) or legacy iOS hardware:
+  /// disables all Liquid Glass / BackdropFilter GPU passes and renders a
+  /// crisp, restrained native iOS 15 / Apple TV style UI at locked 60fps.
+  static bool ios15NativeMode = false;
 
   /// True when the iOS device supports hardware 3D Touch (e.g. iPhone 6s).
   static bool has3DTouch = false;
@@ -112,12 +117,13 @@ class AppDevice {
             has3DTouch = caps['forceTouch'] == true;
             legacyIosMode =
                 caps['lowEndDevice'] == true || caps['lowPowerMode'] == true;
-            if (legacyIosMode) {
-              // Cap decoded image memory on 2GB RAM devices (e.g. iPhone 6s)
-              // to prevent iOS Jetsam OOM kills during rapid scrolling/video.
+            ios15NativeMode = caps['ios15Native'] == true || legacyIosMode;
+            if (legacyIosMode || ios15NativeMode) {
+              // Ultra-lean decoded image cache for 2GB RAM / 16GB iPhone 6s
+              // to prevent iOS 15 Jetsam OOM kills and keep 60fps scrolling.
               PaintingBinding.instance.imageCache
-                ..maximumSizeBytes = 36 << 20
-                ..maximumSize = 80;
+                ..maximumSizeBytes = 28 << 20
+                ..maximumSize = 60;
             }
           }
           final pending = await channel

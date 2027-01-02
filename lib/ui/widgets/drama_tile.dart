@@ -135,6 +135,7 @@ class _PosterButtonState extends State<_PosterButton> {
           ? null
           : () {
               if (!_mouseDown || widget.allowMouseMore) {
+                AppDevice.taptic('medium');
                 DramaMenuOrigin.primeFrom(context);
                 widget.onMore?.call();
               }

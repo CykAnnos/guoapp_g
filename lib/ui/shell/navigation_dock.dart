@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app_device.dart';
 import '../../dock_preferences.dart';
 import '../theme/motion.dart';
 import '../widgets/motion/motion_widgets.dart';
@@ -30,7 +31,9 @@ class NavigationDock extends StatefulWidget {
   static double extentOf(
     BuildContext context, {
     DockStyle style = DockStyle.floating,
-  }) => style == DockStyle.classic
+  }) => AppDevice.ios15NativeMode
+      ? 56.0
+      : style == DockStyle.classic
       ? _classicHeight
       : DockGlass.bleed + _barHeight(context) + _bottomGap;
 
@@ -303,8 +306,84 @@ class _NavigationDockState extends State<NavigationDock>
     );
   }
 
+  Widget _ios15TabBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final bottom = widget.preview ? 0.0 : widget.bottomInset;
+    final bg = dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB);
+    final sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+    final activeColor = dark
+        ? const Color(0xFF0A84FF)
+        : const Color(0xFF007AFF);
+    final inactiveColor = dark
+        ? const Color(0xFF8E8E93)
+        : const Color(0xFF8E8E93);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(top: BorderSide(color: sep, width: 0.5)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: SizedBox(
+          height: 54,
+          child: Row(
+            children: [
+              for (final (index, destination) in widget.destinations.indexed)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      widget.onSelected(index);
+                    },
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 2,
+                      children: [
+                        IconTheme(
+                          data: IconThemeData(
+                            size: 23,
+                            color: index == widget.selectedIndex
+                                ? activeColor
+                                : inactiveColor,
+                          ),
+                          child: index == widget.selectedIndex
+                              ? (destination.selectedIcon ?? destination.icon)
+                              : destination.icon,
+                        ),
+                        Text(
+                          destination.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.15,
+                            fontWeight: index == widget.selectedIndex
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: index == widget.selectedIndex
+                                ? activeColor
+                                : inactiveColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (AppDevice.ios15NativeMode) {
+      return _ios15TabBar(context);
+    }
     if (widget.preferences.style == DockStyle.classic) {
       return _classicBar(context);
     }

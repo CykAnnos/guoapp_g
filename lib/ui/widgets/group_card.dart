@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app_device.dart';
 import '../app_scope.dart';
 import '../theme/app_theme.dart';
 import 'focus_ring.dart';
@@ -13,6 +14,47 @@ class GroupCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final desktop = AppScope.formFactorOf(context) == FormFactor.window;
     final dark = colors.brightness == Brightness.dark;
+    if (AppDevice.ios15NativeMode && !desktop) {
+      final ios15Card = dark ? const Color(0xFF1C1C1E) : Colors.white;
+      final ios15Sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: ios15Card,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: ListTileTheme.merge(
+            titleTextStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w500,
+              fontSize: 15.5,
+              color: dark ? Colors.white : const Color(0xFF000000),
+            ),
+            subtitleTextStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontSize: 12.5,
+              color: const Color(0xFF8E8E93),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 0.5,
+                      thickness: 0.5,
+                      indent: 56,
+                      endIndent: 0,
+                      color: ios15Sep,
+                    ),
+                  children[i],
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final localTheme = desktop
         ? context.dependOnInheritedWidgetOfExactType<CardTheme>()?.data
         : null;
@@ -141,6 +183,17 @@ Widget _tileIconBadge(
 }) {
   final dark = colors.brightness == Brightness.dark;
   final accent = _badgeAccent(icon, colors);
+  if (AppDevice.ios15NativeMode) {
+    return Container(
+      width: 29,
+      height: 29,
+      decoration: BoxDecoration(
+        color: accent,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Icon(icon, size: 17, color: Colors.white),
+    );
+  }
   final start = Color.lerp(accent, Colors.white, dark ? 0.14 : 0.18)!;
   final end = Color.lerp(accent, Colors.black, dark ? 0.16 : 0.08)!;
   return Container(

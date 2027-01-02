@@ -562,7 +562,9 @@ class _CoverImageState extends State<CoverImage>
         _fadeController == null && (_fadeComplete || _hasPaintedFrame)
         ? null
         : _opacityProxy;
-    final decodeWidth = AppDevice.legacyIosMode
+    final decodeWidth = AppDevice.ios15NativeMode
+        ? math.min(widget.decodeWidth, 210)
+        : AppDevice.legacyIosMode
         ? math.min(widget.decodeWidth, 240)
         : widget.decodeWidth;
     if (asset.bytes case final bytes?) {

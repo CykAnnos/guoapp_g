@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_build.dart';
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../app_update.dart';
 import '../../local_store.dart';
@@ -429,6 +430,89 @@ class _SettingsPageState extends State<SettingsPage> {
               SettingsGroup.privacy,
             ];
 
+            if (AppDevice.ios15NativeMode) {
+              return ListView(
+                dragStartBehavior: AppScope.dragStartOf(context),
+                padding: EdgeInsets.fromLTRB(16, topPad, 16, 32),
+                children: [
+                  GroupCard(
+                    children: [
+                      SettingsTile(
+                        icon: SettingsGroup.users.icon,
+                        title: profile.name,
+                        subtitle: profile.admin
+                            ? tr('管理员 · 多用户与权限')
+                            : tr('切换用户与权限'),
+                        onTap: () => _openGroup(SettingsGroup.users),
+                      ),
+                    ],
+                  ),
+                  sectionLabel(tr('通用与外观')),
+                  GroupCard(
+                    children: [
+                      SettingsTile(
+                        icon: SettingsGroup.appearance.icon,
+                        title: SettingsGroup.appearance.label,
+                        subtitle: _summary(SettingsGroup.appearance),
+                        onTap: () => _openGroup(SettingsGroup.appearance),
+                      ),
+                      SettingsTile(
+                        icon: SettingsGroup.playback.icon,
+                        title: SettingsGroup.playback.label,
+                        subtitle: _summary(SettingsGroup.playback),
+                        onTap: () => _openGroup(SettingsGroup.playback),
+                      ),
+                      SettingsTile(
+                        icon: SettingsGroup.danmaku.icon,
+                        title: SettingsGroup.danmaku.label,
+                        subtitle: _summary(SettingsGroup.danmaku),
+                        onTap: () => _openGroup(SettingsGroup.danmaku),
+                      ),
+                    ],
+                  ),
+                  sectionLabel(tr('存储、网络与隐私')),
+                  GroupCard(
+                    children: [
+                      SettingsTile(
+                        icon: SettingsGroup.download.icon,
+                        title: SettingsGroup.download.label,
+                        subtitle: _summary(SettingsGroup.download),
+                        onTap: () => _openGroup(SettingsGroup.download),
+                      ),
+                      SettingsTile(
+                        icon: SettingsGroup.data.icon,
+                        title: SettingsGroup.data.label,
+                        subtitle: _summary(SettingsGroup.data),
+                        onTap: () => _openGroup(SettingsGroup.data),
+                      ),
+                      SettingsTile(
+                        icon: SettingsGroup.network.icon,
+                        title: SettingsGroup.network.label,
+                        subtitle: _summary(SettingsGroup.network),
+                        onTap: () => _openGroup(SettingsGroup.network),
+                      ),
+                      SettingsTile(
+                        icon: SettingsGroup.privacy.icon,
+                        title: SettingsGroup.privacy.label,
+                        subtitle: _summary(SettingsGroup.privacy),
+                        onTap: () => _openGroup(SettingsGroup.privacy),
+                      ),
+                    ],
+                  ),
+                  sectionLabel(tr('关于')),
+                  GroupCard(
+                    children: [
+                      SettingsTile(
+                        icon: SettingsGroup.about.icon,
+                        title: SettingsGroup.about.label,
+                        value: versionText,
+                        onTap: () => _openGroup(SettingsGroup.about),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }
             return ListView(
               dragStartBehavior: AppScope.dragStartOf(context),
               padding: EdgeInsets.fromLTRB(16, topPad, 16, 32),

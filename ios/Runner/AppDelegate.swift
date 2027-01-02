@@ -65,15 +65,18 @@ import MediaPlayer
           let processInfo = ProcessInfo.processInfo
           let memoryMB = Int(processInfo.physicalMemory / (1024 * 1024))
           let cores = processInfo.processorCount
+          let osMajor = processInfo.operatingSystemVersion.majorVersion
           let forceTouch = self.keyWindow?.traitCollection.forceTouchCapability == .available
           let lowPower = processInfo.isLowPowerModeEnabled
           let lowEnd = memoryMB <= 2300 || cores <= 2
           result([
             "memoryMB": memoryMB,
             "cores": cores,
+            "osMajorVersion": osMajor,
             "forceTouch": forceTouch,
             "lowPowerMode": lowPower,
             "lowEndDevice": lowEnd,
+            "ios15Native": osMajor <= 15 || lowEnd,
           ])
           return
         }

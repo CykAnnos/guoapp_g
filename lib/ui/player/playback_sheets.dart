@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../media_controls.dart';
 import '../../playback_preferences.dart';
@@ -67,6 +68,7 @@ Future<void> showPlayerSheet(
         child: ClipRSuperellipse(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           child: BackdropFilter(
+            enabled: !AppDevice.ios15NativeMode,
             filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
             child: DecoratedBox(
               decoration: ShapeDecoration(

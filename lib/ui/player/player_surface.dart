@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
 import '../../android_exo_player.dart';
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../media_controls.dart';
 import '../../playback_preferences.dart';
@@ -1743,10 +1744,11 @@ class PlaybackLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     final drama = session.detail.drama;
     final hasCover = drama.cover.isNotEmpty;
+    final ios15 = AppDevice.ios15NativeMode;
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (hasCover)
+        if (hasCover && !ios15)
           ClipRect(
             child: ImageFiltered(
               imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
@@ -1762,15 +1764,19 @@ class PlaybackLoading extends StatelessWidget {
             ),
           )
         else
-          const ColoredBox(color: Color(0xFF14161D)),
+          const ColoredBox(color: Color(0xFF121214)),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: RadialGradient(
               center: Alignment.center,
               radius: 1.05,
               colors: [
-                Colors.black.withValues(alpha: hasCover ? 0.34 : 0.48),
-                Colors.black.withValues(alpha: hasCover ? 0.64 : 0.80),
+                Colors.black.withValues(
+                  alpha: hasCover && !ios15 ? 0.34 : 0.48,
+                ),
+                Colors.black.withValues(
+                  alpha: hasCover && !ios15 ? 0.64 : 0.80,
+                ),
               ],
             ),
           ),
@@ -1779,6 +1785,7 @@ class PlaybackLoading extends StatelessWidget {
           child: ClipRSuperellipse(
             borderRadius: BorderRadius.circular(22),
             child: BackdropFilter(
+              enabled: !ios15,
               filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
                 padding: const EdgeInsets.symmetric(

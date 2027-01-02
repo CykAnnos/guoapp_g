@@ -31,11 +31,18 @@ class FrostedPageHeader extends StatelessWidget {
     final active = TickerMode.valuesOf(context).enabled;
     final clampedOpacity = opacity.clamp(headerOpacityMin, headerOpacityMax);
 
-    if (contrast) {
+    if (contrast || AppDevice.ios15NativeMode) {
+      final ios15Bg = dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB);
+      final ios15Sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surface,
-          border: Border(bottom: BorderSide(color: colors.onSurface, width: 1)),
+          color: contrast ? colors.surface : ios15Bg,
+          border: Border(
+            bottom: BorderSide(
+              color: contrast ? colors.onSurface : ios15Sep,
+              width: contrast ? 1 : 0.5,
+            ),
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.only(top: topInset),
@@ -111,6 +118,33 @@ class _GlassCircleButtonState extends State<GlassCircleButton> {
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
     final enabled = widget.onPressed != null;
+    if (AppDevice.ios15NativeMode) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+        onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+        onTap: enabled
+            ? () {
+                HapticFeedback.selectionClick();
+                widget.onPressed?.call();
+              }
+            : null,
+        child: Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+          ),
+          child: Icon(
+            widget.icon,
+            size: 19,
+            color: dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF),
+          ),
+        ),
+      );
+    }
     final fill = (dark ? Colors.white : Colors.white).withValues(
       alpha: dark ? (_pressed ? 0.16 : 0.10) : (_pressed ? 0.88 : 0.72),
     );
@@ -211,6 +245,49 @@ class _GlassPillButtonState extends State<GlassPillButton> {
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
     final enabled = widget.onPressed != null;
+    if (AppDevice.ios15NativeMode) {
+      final tint = dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
+      final pillBg = dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA);
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+        onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+        onTap: enabled
+            ? () {
+                HapticFeedback.selectionClick();
+                widget.onPressed?.call();
+              }
+            : null,
+        child: Container(
+          height: 32,
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.icon != null ? 10 : 12,
+          ),
+          decoration: BoxDecoration(
+            color: pillBg,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              if (widget.icon case final icon?)
+                Icon(icon, size: 15, color: tint),
+              Text(
+                widget.label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: tint,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final fill = widget.accent
         ? colors.primary.withValues(alpha: dark ? 0.24 : 0.14)
         : (dark ? Colors.white : Colors.white).withValues(
@@ -290,11 +367,18 @@ class FrostedAppBarBackground extends StatelessWidget {
     final contrast = MediaQuery.highContrastOf(context);
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
-    if (contrast) {
+    if (contrast || AppDevice.ios15NativeMode) {
+      final ios15Bg = dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB);
+      final ios15Sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surface,
-          border: Border(bottom: BorderSide(color: colors.onSurface, width: 1)),
+          color: contrast ? colors.surface : ios15Bg,
+          border: Border(
+            bottom: BorderSide(
+              color: contrast ? colors.onSurface : ios15Sep,
+              width: contrast ? 1 : 0.5,
+            ),
+          ),
         ),
       );
     }
@@ -377,6 +461,12 @@ class LiquidGlassBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
+    if (AppDevice.ios15NativeMode) {
+      return ColoredBox(
+        color: dark ? Colors.black : const Color(0xFFF2F2F7),
+        child: child,
+      );
+    }
     if (dark && colors.surface == Colors.black) return child;
     return DecoratedBox(
       decoration: BoxDecoration(
