@@ -212,7 +212,11 @@ class _PosterButtonState extends State<_PosterButton> {
         child: button,
       );
     }
-    Widget content = SpringScale(scale: scale, child: interactive);
+    Widget content = AppDevice.ios15NativeMode
+        ? (scale == 1.0
+              ? interactive
+              : Transform.scale(scale: scale, child: interactive))
+        : SpringScale(scale: scale, child: interactive);
     if (television) {
       content = SpringScale(
         scale: visible ? 1.06 : 1.0,

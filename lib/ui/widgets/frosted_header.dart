@@ -436,18 +436,43 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
       Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
-  Widget build(BuildContext context) => AppBar(
-    leading: leading,
-    title: title,
-    actions: actions,
-    bottom: bottom,
-    centerTitle: centerTitle,
-    backgroundColor: Colors.transparent,
-    surfaceTintColor: Colors.transparent,
-    elevation: 0,
-    scrolledUnderElevation: 0,
-    flexibleSpace: const FrostedAppBarBackground(),
-  );
+  Widget build(BuildContext context) {
+    final ios15 = AppDevice.ios15NativeMode;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final iosBlue = dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
+    final effectiveLeading =
+        leading ??
+        (ios15 && Navigator.canPop(context)
+            ? IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: iosBlue,
+                ),
+                onPressed: () => Navigator.maybePop(context),
+              )
+            : null);
+    return AppBar(
+      leading: effectiveLeading,
+      title: title,
+      actions: actions,
+      bottom: bottom,
+      centerTitle: centerTitle ?? (ios15 ? true : null),
+      titleTextStyle: ios15
+          ? TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: dark ? Colors.white : const Color(0xFF000000),
+              letterSpacing: -0.2,
+            )
+          : null,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      flexibleSpace: const FrostedAppBarBackground(),
+    );
+  }
 }
 
 /// Subtle ambient theme-tinted radial glow placed behind settings and tool

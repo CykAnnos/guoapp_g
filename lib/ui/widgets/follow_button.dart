@@ -1,8 +1,12 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter, lerpDouble;
 
+import 'package:flutter/cupertino.dart'
+    show
+        CupertinoActionSheet,
+        CupertinoActionSheetAction,
+        showCupertinoModalPopup;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app_device.dart';
 import '../../app_language.dart';
@@ -55,47 +59,81 @@ Future<void> quickFollow(
   LocalStore store,
   Drama drama,
 ) async {
-  HapticFeedback.mediumImpact();
+  unawaited(AppDevice.taptic('medium'));
   final origin = DramaMenuOrigin.take();
-  final screenSize = MediaQuery.sizeOf(context);
-  final delta = origin == null || screenSize.isEmpty
-      ? Offset.zero
-      : origin.center - Offset(screenSize.width / 2, screenSize.height / 2);
-  final action = await showGeneralDialog<_DramaMenuAction>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.black.withValues(alpha: 0.36),
-    transitionDuration: Motion.of(context, Motion.long),
-    pageBuilder: (dialogContext, _, _) =>
-        _DramaContextMenu(drama: drama, followed: store.isFavorite(drama.id)),
-    transitionBuilder: (dialogContext, animation, _, child) {
-      final reverse = animation.status == AnimationStatus.reverse;
-      final t = reverse
-          ? Motion.springFluid.transform(animation.value)
-          : Motion.springBouncy.transform(animation.value);
-      final opacity = Curves.easeOut.transform(
-        (animation.value / 0.55).clamp(0.0, 1.0),
-      );
-      final offset = Offset.lerp(
-        delta * 0.72,
-        Offset.zero,
-        t.clamp(0.0, 1.05),
-      )!;
-      final scale = lerpDouble(0.56, 1.0, t)!;
-      return BackdropFilter(
-        enabled: !AppDevice.ios15NativeMode,
-        filter: ImageFilter.blur(sigmaX: 16 * opacity, sigmaY: 16 * opacity),
-        child: Opacity(
-          opacity: opacity,
-          child: Transform.translate(
-            offset: offset,
-            child: Transform.scale(scale: scale, child: child),
+  final _DramaMenuAction? action;
+  if (AppDevice.ios15NativeMode) {
+    final followed = store.isFavorite(drama.id);
+    action = await showCupertinoModalPopup<_DramaMenuAction>(
+      context: context,
+      builder: (sheetContext) => CupertinoActionSheet(
+        title: Text(drama.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        actions: [
+          CupertinoActionSheetAction(
+            onPressed: () =>
+                Navigator.pop(sheetContext, _DramaMenuAction.openDetail),
+            child: Text(tr('打开详情')),
           ),
+          CupertinoActionSheetAction(
+            isDestructiveAction: followed,
+            onPressed: () =>
+                Navigator.pop(sheetContext, _DramaMenuAction.toggleFollow),
+            child: Text(followed ? tr('取消追剧') : tr('添加到追剧')),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: () =>
+                Navigator.pop(sheetContext, _DramaMenuAction.download),
+            child: Text(tr('下载视频')),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.pop(sheetContext),
+          child: Text(tr('取消')),
         ),
-      );
-    },
-  );
+      ),
+    );
+  } else {
+    final screenSize = MediaQuery.sizeOf(context);
+    final delta = origin == null || screenSize.isEmpty
+        ? Offset.zero
+        : origin.center - Offset(screenSize.width / 2, screenSize.height / 2);
+    action = await showGeneralDialog<_DramaMenuAction>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black.withValues(alpha: 0.36),
+      transitionDuration: Motion.of(context, Motion.long),
+      pageBuilder: (dialogContext, _, _) =>
+          _DramaContextMenu(drama: drama, followed: store.isFavorite(drama.id)),
+      transitionBuilder: (dialogContext, animation, _, child) {
+        final reverse = animation.status == AnimationStatus.reverse;
+        final t = reverse
+            ? Motion.springFluid.transform(animation.value)
+            : Motion.springBouncy.transform(animation.value);
+        final opacity = Curves.easeOut.transform(
+          (animation.value / 0.55).clamp(0.0, 1.0),
+        );
+        final offset = Offset.lerp(
+          delta * 0.72,
+          Offset.zero,
+          t.clamp(0.0, 1.05),
+        )!;
+        final scale = lerpDouble(0.56, 1.0, t)!;
+        return BackdropFilter(
+          enabled: !AppDevice.ios15NativeMode,
+          filter: ImageFilter.blur(sigmaX: 16 * opacity, sigmaY: 16 * opacity),
+          child: Opacity(
+            opacity: opacity,
+            child: Transform.translate(
+              offset: offset,
+              child: Transform.scale(scale: scale, child: child),
+            ),
+          ),
+        );
+      },
+    );
+  }
   if (!context.mounted || action == null) return;
   switch (action) {
     case _DramaMenuAction.toggleFollow:

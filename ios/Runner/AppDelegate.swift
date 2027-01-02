@@ -3,6 +3,7 @@ import UIKit
 import DuanjuCore
 import CFNetwork
 import AVFoundation
+import AudioToolbox
 import MediaPlayer
 
 @main
@@ -88,7 +89,17 @@ import MediaPlayer
         }
         if call.method == "tapticFeedback" {
           let style = (call.arguments as? [String: Any])?["style"] as? String ?? "medium"
+          let processInfo = ProcessInfo.processInfo
+          let memoryMB = Int(processInfo.physicalMemory / (1024 * 1024))
+          let isLegacyTaptic = memoryMB <= 2300 || processInfo.processorCount <= 2
           DispatchQueue.main.async {
+            if isLegacyTaptic {
+              // iPhone 6s (1st-gen Taptic Engine) ignores UIImpactFeedbackGenerator;
+              // AudioServicesPlaySystemSound 1519 (Peek) / 1520 (Pop) fires the real hardware Taptic Engine.
+              let soundId: SystemSoundID = (style == "light" || style == "selection") ? 1519 : 1520
+              AudioServicesPlaySystemSound(soundId)
+              return
+            }
             switch style {
             case "light":
               let gen = UIImpactFeedbackGenerator(style: .light)

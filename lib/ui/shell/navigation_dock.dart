@@ -32,7 +32,7 @@ class NavigationDock extends StatefulWidget {
     BuildContext context, {
     DockStyle style = DockStyle.floating,
   }) => AppDevice.ios15NativeMode
-      ? 56.0
+      ? 50.0
       : style == DockStyle.classic
       ? _classicHeight
       : DockGlass.bleed + _barHeight(context) + _bottomGap;
@@ -311,14 +311,12 @@ class _NavigationDockState extends State<NavigationDock>
     final colors = theme.colorScheme;
     final dark = colors.brightness == Brightness.dark;
     final bottom = widget.preview ? 0.0 : widget.bottomInset;
-    final bg = dark ? const Color(0xFF161618) : const Color(0xFFF9F9FB);
-    final sep = dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+    final bg = dark ? const Color(0xFF161618) : const Color(0xFFF7F7F7);
+    final sep = dark ? const Color(0xFF38383A) : const Color(0xFFB2B2B2);
     final activeColor = dark
         ? const Color(0xFF0A84FF)
         : const Color(0xFF007AFF);
-    final inactiveColor = dark
-        ? const Color(0xFF8E8E93)
-        : const Color(0xFF8E8E93);
+    final inactiveColor = const Color(0xFF8E8E93);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: bg,
@@ -327,7 +325,7 @@ class _NavigationDockState extends State<NavigationDock>
       child: Padding(
         padding: EdgeInsets.only(bottom: bottom),
         child: SizedBox(
-          height: 54,
+          height: 49,
           child: Row(
             children: [
               for (final (index, destination) in widget.destinations.indexed)
@@ -335,16 +333,16 @@ class _NavigationDockState extends State<NavigationDock>
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      HapticFeedback.selectionClick();
+                      AppDevice.taptic('selection');
                       widget.onSelected(index);
                     },
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: 2,
+                      spacing: 1.5,
                       children: [
                         IconTheme(
                           data: IconThemeData(
-                            size: 23,
+                            size: 24,
                             color: index == widget.selectedIndex
                                 ? activeColor
                                 : inactiveColor,
@@ -358,8 +356,8 @@ class _NavigationDockState extends State<NavigationDock>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10.5,
-                            height: 1.15,
+                            fontSize: 10,
+                            height: 1.1,
                             fontWeight: index == widget.selectedIndex
                                 ? FontWeight.w600
                                 : FontWeight.w500,
