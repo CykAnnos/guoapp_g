@@ -1,0 +1,105 @@
+name: Build iOS Preview IPA
+
+on:
+  push:
+    branches:
+      - feat/coloros-motion
+    paths:
+      - '.github/workflows/build-ios-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOPROXY: https://proxy.golang.org,direct
+  GOSUMDB: sum.golang.org
+  PROJECT_URL: https://github.com/CykAnnos/guoapp_g
+  BUNDLED_MODULES: bundled-modules/ikanbot,bundled-modules/extra/juchangtv,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/hongguo
+  PYTHONUTF8: '1'
+
+jobs:
+  ios-arm64:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/ikanbot
+          path: bundled-modules/ikanbot
+      - uses: actions/checkout@v4
+        with:
+          repository: guoapp-modules/taiquan
+          path: bundled-modules/taiquan
+      - uses: actions/checkout@v4
+        with:
+          repository: CykAnnos/pikachu-hongguo
+          path: bundled-modules/hongguo
+      - uses: actions/checkout@v4
+        with:
+          repository: zhao-zg/guoapp-modules
+          path: bundled-modules/extra
+          sparse-checkout: |
+            juchangtv
+            yinhuadm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: native/go.mod
+          cache-dependency-path: native/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Check Xcode and CocoaPods
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos --find clang
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod --version
+          go version
+          flutter --version
+          flutter precache --ios
+      - name: Build unsigned iOS IPA
+        run: python scripts/build_ios.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-arm64-ipa
+          path: dist/ios/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - name: Attach iOS IPA to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python -c "import re; print(re.search(r'^version:\s*(\S+)', open('pubspec.yaml').read(), re.M).group(1))")
+          tag="app-v${version/+/-}"
+          ipa=$(ls dist/ios/*.ipa | head -n1)
+          if [ -z "$ipa" ]; then
+            echo "dist/ios 中未找到 .ipa 文件" >&2
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$ipa" --clobber
+          else
+            gh release create "$tag" "$ipa" \
+              --target "${GITHUB_REF_NAME}" \
+              --title "Pikachu 影视 ${version}" \
+              --notes "Pikachu 影视 ${version} iOS 未签名 IPA（兼容 iOS 15.5+ / iPhone 6s，支持巨魔 TrollStore / AltStore / Sideloadly / 爱思助手自签安装）"
+          fi
