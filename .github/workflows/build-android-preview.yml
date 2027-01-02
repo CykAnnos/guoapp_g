@@ -17,7 +17,7 @@ env:
   GOPROXY: https://proxy.golang.org,direct
   GOSUMDB: sum.golang.org
   PROJECT_URL: https://github.com/CykAnnos/guoapp_g
-  BUNDLED_MODULES: bundled-modules/ikanbot,bundled-modules/extra/juchangtv,bundled-modules/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/hongguo
+  BUNDLED_MODULES: bundled-modules/extra/ikanbot,bundled-modules/extra/juchangtv,bundled-modules/extra/taiquan,bundled-modules/extra/yinhuadm,bundled-modules/hongguo
   PYTHONUTF8: '1'
 
 jobs:
@@ -28,14 +28,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: guoapp-modules/ikanbot
-          path: bundled-modules/ikanbot
-      - uses: actions/checkout@v4
-        with:
-          repository: guoapp-modules/taiquan
-          path: bundled-modules/taiquan
-      - uses: actions/checkout@v4
-        with:
           repository: CykAnnos/pikachu-hongguo
           path: bundled-modules/hongguo
       - uses: actions/checkout@v4
@@ -43,7 +35,9 @@ jobs:
           repository: zhao-zg/guoapp-modules
           path: bundled-modules/extra
           sparse-checkout: |
+            ikanbot
             juchangtv
+            taiquan
             yinhuadm
       - uses: actions/setup-python@v5
         with:
