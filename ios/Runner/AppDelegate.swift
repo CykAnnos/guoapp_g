@@ -10,6 +10,18 @@ import MediaPlayer
   private var originalBrightness: CGFloat?
   private let volumeView = MPVolumeView(frame: CGRect(x: -100, y: -100, width: 1, height: 1))
   private var mediaControls: MediaControls?
+  private static var pendingQuickAction: String?
+  private static weak var sharedDeviceChannel: FlutterMethodChannel?
+
+  static func deliverQuickAction(_ type: String) {
+    if let channel = sharedDeviceChannel {
+      DispatchQueue.main.async {
+        channel.invokeMethod("quickAction", arguments: type)
+      }
+    } else {
+      pendingQuickAction = type
+    }
+  }
 
   private var keyWindow: UIWindow? {
     UIApplication.shared.connectedScenes
@@ -25,7 +37,19 @@ import MediaPlayer
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     ZgjEnsureCoreLinked()
+    if let shortcut = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
+      AppDelegate.pendingQuickAction = shortcut.type
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    AppDelegate.deliverQuickAction(shortcutItem.type)
+    completionHandler(true)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -35,7 +59,55 @@ import MediaPlayer
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeviceSettings") {
       let channel = FlutterMethodChannel(name: "duanju/device", binaryMessenger: registrar.messenger())
+      AppDelegate.sharedDeviceChannel = channel
       channel.setMethodCallHandler { call, result in
+        if call.method == "iosCapabilities" {
+          let processInfo = ProcessInfo.processInfo
+          let memoryMB = Int(processInfo.physicalMemory / (1024 * 1024))
+          let cores = processInfo.processorCount
+          let forceTouch = self.keyWindow?.traitCollection.forceTouchCapability == .available
+          let lowPower = processInfo.isLowPowerModeEnabled
+          let lowEnd = memoryMB <= 2300 || cores <= 2
+          result([
+            "memoryMB": memoryMB,
+            "cores": cores,
+            "forceTouch": forceTouch,
+            "lowPowerMode": lowPower,
+            "lowEndDevice": lowEnd,
+          ])
+          return
+        }
+        if call.method == "takeQuickAction" {
+          let action = AppDelegate.pendingQuickAction
+          AppDelegate.pendingQuickAction = nil
+          result(action)
+          return
+        }
+        if call.method == "tapticFeedback" {
+          let style = (call.arguments as? [String: Any])?["style"] as? String ?? "medium"
+          DispatchQueue.main.async {
+            switch style {
+            case "light":
+              let gen = UIImpactFeedbackGenerator(style: .light)
+              gen.prepare()
+              gen.impactOccurred()
+            case "heavy":
+              let gen = UIImpactFeedbackGenerator(style: .heavy)
+              gen.prepare()
+              gen.impactOccurred()
+            case "selection":
+              let gen = UISelectionFeedbackGenerator()
+              gen.prepare()
+              gen.selectionChanged()
+            default:
+              let gen = UIImpactFeedbackGenerator(style: .medium)
+              gen.prepare()
+              gen.impactOccurred()
+            }
+          }
+          result(nil)
+          return
+        }
         if call.method == "battery" {
           let device = UIDevice.current
           device.isBatteryMonitoringEnabled = true

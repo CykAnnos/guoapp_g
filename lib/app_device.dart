@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -19,6 +20,46 @@ class AppDevice {
   static const channel = MethodChannel('duanju/device');
   static final windowsDisableAnimations = ValueNotifier(false);
   static int _animationRevision = 0;
+
+  /// True on legacy low-RAM / dual-core iOS devices (e.g. iPhone 6s / SE 1st
+  /// with 2GB RAM & A9 GPU) or when iOS Low Power Mode is active.
+  static bool legacyIosMode = false;
+
+  /// True when the iOS device supports hardware 3D Touch (e.g. iPhone 6s).
+  static bool has3DTouch = false;
+
+  /// Pending or incoming iOS 3D Touch Home Screen Quick Action type.
+  static final quickAction = ValueNotifier<String?>(null);
+  static bool _iosChannelBound = false;
+
+  /// Scales Gaussian blur sigma for A9/legacy GPUs to keep locked 60fps.
+  static double adaptiveBlurSigma(double standard) =>
+      legacyIosMode ? (standard * 0.52).clamp(8.0, 16.0) : standard;
+
+  /// Triggers native iOS Taptic Engine feedback on 3D Touch devices.
+  static Future<void> taptic([String style = 'medium']) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        await channel.invokeMethod<void>('tapticFeedback', {'style': style});
+        return;
+      } catch (_) {}
+    }
+    if (style == 'light' || style == 'selection') {
+      await HapticFeedback.lightImpact();
+    } else {
+      await HapticFeedback.mediumImpact();
+    }
+  }
+
+  static void _bindIosChannel() {
+    if (_iosChannelBound || defaultTargetPlatform != TargetPlatform.iOS) return;
+    _iosChannelBound = true;
+    channel.setMethodCallHandler((call) async {
+      if (call.method == 'quickAction' && call.arguments is String) {
+        quickAction.value = call.arguments as String;
+      }
+    });
+  }
 
   static Future<void> syncLanguage() async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
@@ -61,6 +102,32 @@ class AppDevice {
     AppDevice fallback = const AppDevice(),
   }) async {
     if (defaultTargetPlatform != TargetPlatform.android) {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        _bindIosChannel();
+        try {
+          final caps = await channel
+              .invokeMapMethod<String, dynamic>('iosCapabilities')
+              .timeout(const Duration(seconds: 2));
+          if (caps != null) {
+            has3DTouch = caps['forceTouch'] == true;
+            legacyIosMode =
+                caps['lowEndDevice'] == true || caps['lowPowerMode'] == true;
+            if (legacyIosMode) {
+              // Cap decoded image memory on 2GB RAM devices (e.g. iPhone 6s)
+              // to prevent iOS Jetsam OOM kills during rapid scrolling/video.
+              PaintingBinding.instance.imageCache
+                ..maximumSizeBytes = 36 << 20
+                ..maximumSize = 80;
+            }
+          }
+          final pending = await channel
+              .invokeMethod<String>('takeQuickAction')
+              .timeout(const Duration(seconds: 1));
+          if (pending != null && pending.isNotEmpty) {
+            quickAction.value = pending;
+          }
+        } catch (_) {}
+      }
       try {
         final info = await PackageInfo.fromPlatform();
         return AppDevice(version: info.version);

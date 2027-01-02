@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app_device.dart';
 import '../../header_preferences.dart';
 import '../theme/app_theme.dart';
 import 'motion/motion_widgets.dart';
@@ -53,12 +54,13 @@ class FrostedPageHeader extends StatelessWidget {
       alpha: dark ? 0.09 : 0.06,
     );
 
+    final sigma = AppDevice.adaptiveBlurSigma(28);
     return ClipRect(
       child: BackdropFilter(
         enabled: active,
         filter: ui.ImageFilter.blur(
-          sigmaX: 28,
-          sigmaY: 28,
+          sigmaX: sigma,
+          sigmaY: sigma,
           tileMode: ui.TileMode.clamp,
         ),
         child: DecoratedBox(
@@ -301,12 +303,13 @@ class FrostedAppBarBackground extends StatelessWidget {
     final rimColor = (dark ? Colors.white : Colors.black).withValues(
       alpha: dark ? 0.10 : 0.06,
     );
+    final sigma = AppDevice.adaptiveBlurSigma(28);
     return ClipRect(
       child: BackdropFilter(
         enabled: active,
         filter: ui.ImageFilter.blur(
-          sigmaX: 28,
-          sigmaY: 28,
+          sigmaX: sigma,
+          sigmaY: sigma,
           tileMode: ui.TileMode.clamp,
         ),
         child: DecoratedBox(

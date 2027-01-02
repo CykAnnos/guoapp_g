@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../models.dart';
 import '../app_scope.dart';
@@ -56,6 +57,8 @@ class _PosterButtonState extends State<_PosterButton> {
   bool _pressed = false;
   bool _showFeedback = false;
   bool _mouseDown = false;
+  double _forcePressure = 0.0;
+  bool _forcePeaked = false;
 
   @override
   void dispose() {
@@ -169,12 +172,46 @@ class _PosterButtonState extends State<_PosterButton> {
         ],
       ),
     );
-    final scale = _pressed
+    final scale = _forcePressure > 0
+        ? (1.0 - 0.048 * _forcePressure.clamp(0.0, 1.0))
+        : _pressed
         ? 0.958
         : _hovered && AppScope.formFactorOf(context) != FormFactor.pad
         ? 1.022
         : 1.0;
-    Widget content = SpringScale(scale: scale, child: button);
+    Widget interactive = button;
+    if (widget.onMore != null && !television) {
+      interactive = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onForcePressStart: (details) {
+          _forcePeaked = false;
+          setState(() => _forcePressure = details.pressure.clamp(0.0, 1.0));
+          AppDevice.taptic('light');
+        },
+        onForcePressUpdate: (details) {
+          final p = details.pressure.clamp(0.0, 1.0);
+          if ((p - _forcePressure).abs() > 0.03) {
+            setState(() => _forcePressure = p);
+          }
+        },
+        onForcePressPeak: (_) {
+          if (_forcePeaked) return;
+          _forcePeaked = true;
+          setState(() => _forcePressure = 0.0);
+          AppDevice.taptic('medium');
+          DramaMenuOrigin.primeFrom(context);
+          widget.onMore?.call();
+        },
+        onForcePressEnd: (_) {
+          _forcePeaked = false;
+          if (_forcePressure != 0.0) {
+            setState(() => _forcePressure = 0.0);
+          }
+        },
+        child: button,
+      );
+    }
+    Widget content = SpringScale(scale: scale, child: interactive);
     if (television) {
       content = SpringScale(
         scale: visible ? 1.06 : 1.0,

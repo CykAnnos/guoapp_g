@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../dock_preferences.dart';
 import '../settings/settings_page.dart';
@@ -217,8 +218,10 @@ class AppShellState extends State<AppShell>
       });
     WidgetsBinding.instance.addObserver(this);
     FocusManager.instance.addListener(_followFocus);
+    AppDevice.quickAction.addListener(_handleQuickAction);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      _handleQuickAction();
       try {
         await offerRestoredModules(context, widget.store);
       } catch (_) {}
@@ -228,6 +231,43 @@ class AppShellState extends State<AppShell>
         unawaited(runStartupChecks(context, widget.store));
       });
     });
+  }
+
+  void _handleQuickAction() {
+    final action = AppDevice.quickAction.value;
+    if (action == null || !mounted) return;
+    AppDevice.quickAction.value = null;
+    switch (action) {
+      case 'com.pikachu.shortcut.search':
+        _select(AppTab.explore);
+        unawaited(
+          openPage<void>(
+            context,
+            (_) => SearchPage(
+              store: widget.store,
+              source: SourceSite.byId(widget.store.source),
+            ),
+          ),
+        );
+      case 'com.pikachu.shortcut.history':
+        _select(AppTab.history);
+      case 'com.pikachu.shortcut.following':
+        _select(AppTab.follow);
+      case 'com.pikachu.shortcut.downloads':
+        if (_downloads != null && _converter != null && _merges != null) {
+          unawaited(
+            openPage<void>(
+              context,
+              (_) => DownloadsPage(
+                store: widget.store,
+                downloads: _downloads!,
+                converter: _converter!,
+                merges: _merges!,
+              ),
+            ),
+          );
+        }
+    }
   }
 
   @override
@@ -308,6 +348,7 @@ class AppShellState extends State<AppShell>
 
   @override
   void dispose() {
+    AppDevice.quickAction.removeListener(_handleQuickAction);
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance.removeListener(_followFocus);
     for (final node in _tabFocus) {

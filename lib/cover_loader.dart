@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'app_device.dart';
 import 'core_bridge.dart';
 import 'models.dart';
 
@@ -31,8 +32,8 @@ class CoverRequest {
 }
 
 abstract final class CoverLoader {
-  static const _limit = 16;
-  static const _instantBurst = 12;
+  static int get _limit => AppDevice.legacyIosMode ? 8 : 16;
+  static int get _instantBurst => AppDevice.legacyIosMode ? 6 : 12;
   static const _delay = Duration(milliseconds: 30);
   static final _waiting = <CoverRequest>[];
   static var _running = 0;

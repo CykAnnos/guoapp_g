@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../app_device.dart';
 import '../../app_language.dart';
 import '../../core_bridge.dart';
 import '../../cover_loader.dart';
@@ -560,12 +562,15 @@ class _CoverImageState extends State<CoverImage>
         _fadeController == null && (_fadeComplete || _hasPaintedFrame)
         ? null
         : _opacityProxy;
+    final decodeWidth = AppDevice.legacyIosMode
+        ? math.min(widget.decodeWidth, 240)
+        : widget.decodeWidth;
     if (asset.bytes case final bytes?) {
       return Image.memory(
         bytes,
         fit: BoxFit.cover,
         gaplessPlayback: true,
-        cacheWidth: widget.decodeWidth,
+        cacheWidth: decodeWidth,
         opacity: opacity,
         excludeFromSemantics: true,
         frameBuilder: _frameBuilder,
@@ -576,7 +581,7 @@ class _CoverImageState extends State<CoverImage>
       File(asset.path!),
       fit: BoxFit.cover,
       gaplessPlayback: true,
-      cacheWidth: widget.decodeWidth,
+      cacheWidth: decodeWidth,
       opacity: opacity,
       excludeFromSemantics: true,
       frameBuilder: _frameBuilder,
